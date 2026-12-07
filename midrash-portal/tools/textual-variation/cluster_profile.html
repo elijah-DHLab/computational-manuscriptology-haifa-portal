@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>אפיון קלאסטר</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1f2328;--mute:#6b7280;--line:#d8d8d0;--card:#fff;--track:#efefe8}
+@media (prefers-color-scheme:dark){:root{--bg:#16181b;--fg:#e6e6e6;--mute:#9aa0a6;--line:#383b40;--card:#1e2024;--track:#2a2d32}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif;padding:16px}
+h1{font-size:20px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.layout{display:grid;grid-template-columns:290px 1fr;gap:12px;align-items:start}
+@media (max-width:800px){.layout{grid-template-columns:1fr}}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:3px}
+select,input[type=number],input[type=search]{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+input[type=number]{width:80px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;border:0;background:var(--bg);color:var(--fg);padding:5px 12px;cursor:pointer}
+.seg button.on{background:var(--fg);color:var(--bg)}
+.mute{color:var(--mute);font-size:13px}
+/* tree */
+#tree{max-height:78vh;overflow:auto;position:sticky;top:8px}
+.tcat{margin-bottom:6px}
+.thead{display:flex;align-items:center;gap:6px;font-weight:600}
+.thead .arrow{cursor:pointer;width:16px;text-align:center;color:var(--mute);user-select:none}
+.tworks{margin-inline-start:22px}
+.tw{display:flex;align-items:center;gap:6px;font-size:14px}
+.tw span.n{color:var(--mute);font-size:12px;margin-inline-start:auto}
+.dot{width:10px;height:10px;border-radius:2px;display:inline-block}
+/* chart rows */
+.grp{margin:12px 0 4px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding-bottom:2px}
+.r{display:grid;grid-template-columns:190px 1fr 92px;gap:8px;align-items:center;margin:2px 0}
+.r .lab{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r .track{background:var(--track);height:16px;border-radius:3px;position:relative}
+.r .bar{position:absolute;inset-block:0;inset-inline-start:0;border-radius:3px}
+.r .val{font-size:13px;direction:ltr;text-align:right;white-space:nowrap}
+.r .val small{color:var(--mute)}
+.r.low{opacity:.4}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:start}
+th{color:var(--mute);font-weight:500;font-size:13px}
+td.num{direction:ltr;text-align:right}
+</style>
+</head>
+<body>
+<h1>אפיון קלאסטר <span class="mute">— היכן הקלאסטר חזק בקורפוס</span></h1>
+
+<div class="card">
+  <div class="row">
+    <label class="f">קלאסטר
+      <select id="cluster"></select>
+    </label>
+    <div class="f">רמה
+      <div class="seg" id="level"><button data-v="cat" class="on">קטגוריה</button><button data-v="work">חיבור</button></div>
+    </div>
+    <div class="f">סדר
+      <div class="seg" id="order"><button data-v="chron" class="on">כרונולוגי</button><button data-v="desc">מהגבוה לנמוך</button></div>
+    </div>
+    <label class="f">סף צ'אנקים (מתחתיו העמודה דהויה)
+      <input type="number" id="minN" value="20" min="0">
+    </label>
+  </div>
+  <div class="mute" style="margin-top:8px">מדד: נוכחות = אחוז צ'אנקי היחידה ששויכו לקלאסטר. מספרי n מופיעים ליד כל עמודה. הציר מותאם לערך הגבוה ביותר המוצג.</div>
+</div>
+
+<div class="layout">
+  <div class="card" id="tree">
+    <div class="row" style="margin-bottom:8px">
+      <input type="search" id="q" placeholder="חיפוש חיבור…" style="flex:1;min-width:0">
+    </div>
+    <div class="row" style="margin-bottom:8px"><button class="seg" style="padding:3px 10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;cursor:pointer" id="all">הכול</button><button style="padding:3px 10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;cursor:pointer" id="none">כלום</button></div>
+    <div id="treeBody"></div>
+  </div>
+
+  <div>
+    <div class="card"><div id="clusterTitle" style="font-weight:600;margin-bottom:6px"></div><table id="summary"></table></div>
+    <div class="card" id="chart"></div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+const D = window.DATA, NC = 7;
+const CLUSTER_COLORS = ["#4e79a7","#f28e2b","#59a14f","#e15759","#b07aa1","#edc948","#76b7b2"];
+const CAT_PALETTE = ["#8c6d31","#637939","#843c39","#7b4173","#3182bd","#e6550d","#636363"];
+const $ = id => document.getElementById(id);
+
+// ---- per-work statistics
+const works = D.works.map((w, i) => {
+  const cnt = new Array(NC).fill(0), sim = new Array(NC).fill(0);
+  for (let k = w.first; k <= w.last; k++) { cnt[D.c[k]]++; sim[D.c[k]] += D.s[k]; }
+  return {i, title: w.title, cat: w.cat, first: w.first, n: w.last - w.first + 1, cnt, sim};
+});
+const cats = [...new Set(works.map(w => w.cat))];
+const catColor = Object.fromEntries(cats.map((c, i) => [c, CAT_PALETTE[i % CAT_PALETTE.length]]));
+const total = new Array(NC).fill(0); works.forEach(w => w.cnt.forEach((c, k) => total[k] += c));
+const corpusN = works.reduce((a, w) => a + w.n, 0);
+
+// ---- state
+const st = {cluster: 1, level: "cat", order: "chron", minN: 20, sel: new Set(works.map(w => w.i)), q: "", open: new Set()};
+
+// ---- controls
+$("cluster").innerHTML = Array.from({length: NC}, (_, k) => `<option value="${k}">קלאסטר ${k} (${total[k]} צ'אנקים)</option>`).join("");
+$("cluster").value = st.cluster;
+$("cluster").onchange = e => { st.cluster = +e.target.value; render(); };
+$("minN").oninput = e => { st.minN = +e.target.value || 0; render(); };
+for (const id of ["level", "order"]) {
+  $(id).querySelectorAll("button").forEach(b => b.onclick = () => {
+    st[id] = b.dataset.v; $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); render();
+  });
+}
+$("all").onclick = () => { works.forEach(w => st.sel.add(w.i)); buildTree(); render(); };
+$("none").onclick = () => { st.sel.clear(); buildTree(); render(); };
+$("q").oninput = e => { st.q = e.target.value.trim(); buildTree(); };
+
+// ---- tree
+function buildTree() {
+  const q = st.q, body = $("treeBody"); body.innerHTML = "";
+  cats.forEach(cat => {
+    const ws = works.filter(w => w.cat === cat && (!q || w.title.includes(q)));
+    if (!ws.length) return;
+    const all = works.filter(w => w.cat === cat);
+    const nSel = all.filter(w => st.sel.has(w.i)).length;
+    const div = document.createElement("div"); div.className = "tcat";
+    const isOpen = st.open.has(cat) || !!q;
+    div.innerHTML = `<div class="thead"><span class="arrow">${isOpen ? "▾" : "◂"}</span><input type="checkbox"><span class="dot" style="background:${catColor[cat]}"></span><span>${cat}</span><span class="mute" style="margin-inline-start:auto">${nSel}/${all.length}</span></div>`;
+    const cb = div.querySelector("input"); cb.checked = nSel === all.length; cb.indeterminate = nSel > 0 && nSel < all.length;
+    cb.onchange = () => { all.forEach(w => cb.checked ? st.sel.add(w.i) : st.sel.delete(w.i)); buildTree(); render(); };
+    div.querySelector(".arrow").onclick = () => { st.open.has(cat) ? st.open.delete(cat) : st.open.add(cat); buildTree(); };
+    if (isOpen) {
+      const box = document.createElement("div"); box.className = "tworks";
+      ws.forEach(w => {
+        const r = document.createElement("label"); r.className = "tw";
+        r.innerHTML = `<input type="checkbox" ${st.sel.has(w.i) ? "checked" : ""}><span>${w.title}</span><span class="n">${w.n}</span>`;
+        r.querySelector("input").onchange = e => { e.target.checked ? st.sel.add(w.i) : st.sel.delete(w.i); buildTree(); render(); };
+        box.appendChild(r);
+      });
+      div.appendChild(box);
+    }
+    body.appendChild(div);
+  });
+}
+
+// ---- render
+const pct = (a, b) => b ? 100 * a / b : 0;
+const fmt = x => x.toFixed(x < 10 ? 1 : 0) + "%";
+
+function render() {
+  const c = st.cluster, selW = works.filter(w => st.sel.has(w.i));
+  $("clusterTitle").innerHTML = `<span class="dot" style="background:${CLUSTER_COLORS[c]}"></span> קלאסטר ${c} — סיכום לפי קטגוריה (בחיבורים המסומנים)`;
+  const selTotalC = selW.reduce((a, w) => a + w.cnt[c], 0);
+  const agg = cats.map(cat => {
+    const ws = selW.filter(w => w.cat === cat);
+    const n = ws.reduce((a, w) => a + w.n, 0), k = ws.reduce((a, w) => a + w.cnt[c], 0), s = ws.reduce((a, w) => a + w.sim[c], 0);
+    return {label: cat, cat, n, k, sim: k ? s / k : null, works: ws.length, first: Math.min(...ws.map(w => w.first), Infinity)};
+  }).filter(r => r.works);
+  $("summary").innerHTML = `<tr><th>קטגוריה</th><th>חיבורים</th><th>צ'אנקים</th><th>בקלאסטר</th><th>נוכחות</th><th>חלק מהקלאסטר</th><th>עוצמה ממוצעת</th></tr>` +
+    agg.map(r => `<tr><td><span class="dot" style="background:${catColor[r.cat]}"></span> ${r.cat}</td><td class="num">${r.works}</td><td class="num">${r.n}</td><td class="num">${r.k}</td><td class="num">${fmt(pct(r.k, r.n))}</td><td class="num">${fmt(pct(r.k, selTotalC))}</td><td class="num">${r.sim === null ? "—" : r.sim.toFixed(3)}</td></tr>`).join("");
+
+  let rows = st.level === "cat" ? agg : selW.map(w => ({label: w.title, cat: w.cat, n: w.n, k: w.cnt[c], sim: w.cnt[c] ? w.sim[c] / w.cnt[c] : null, first: w.first}));
+  rows.forEach(r => r.p = pct(r.k, r.n));
+  const grouped = st.level === "work" && st.order === "chron";
+  if (st.order === "chron") rows.sort((a, b) => a.first - b.first); else rows.sort((a, b) => b.p - a.p);
+  const max = Math.max(...rows.map(r => r.p), 0.0001);
+  let html = `<div class="mute" style="margin-bottom:6px">100% של הציר = ${max.toFixed(1)}% נוכחות · ${rows.length} שורות</div>`;
+  let lastCat = null;
+  rows.forEach(r => {
+    if (grouped && r.cat !== lastCat) { html += `<div class="grp"><span class="dot" style="background:${catColor[r.cat]}"></span>${r.cat}</div>`; lastCat = r.cat; }
+    const low = r.n < st.minN;
+    html += `<div class="r${low ? " low" : ""}" title="${r.label} · ${r.n} צ'אנקים · ${r.k} בקלאסטר · עוצמה ממוצעת ${r.sim === null ? "—" : r.sim.toFixed(3)}${low ? " · מתחת לסף" : ""}"><div class="lab">${r.label}</div><div class="track"><div class="bar" style="width:${100 * r.p / max}%;background:${catColor[r.cat]}"></div></div><div class="val">${r.p.toFixed(1)}% <small>n=${r.n}</small></div></div>`;
+  });
+  if (!rows.length) html = '<div class="mute">לא נבחרו חיבורים.</div>';
+  $("chart").innerHTML = html;
+}
+
+buildTree(); render();
+</script>
+<!-- portal-beta-ribbon --><script src="../../assets/beta-ribbon.js"></script>
+</body>
+</html>

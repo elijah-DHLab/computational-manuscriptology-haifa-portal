@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midrash Exploration Portal (beta)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="assets/portal.css">
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="tools.js"></script>
+<script src="assets/portal.js"></script>
+<script>
+(function () {
+  var PU = window.PU, P = PU.P, t = PU.t, el = PU.el;
+  var BETA = { he: "בטא", en: "Beta" };
+
+  function viewerHref(tool, i) {
+    return "viewer.html?tool=" + encodeURIComponent(tool.id) + "&e=" + i + "&lang=" + PU.getLang();
+  }
+
+  function card(tool) {
+    var thumb = null;
+    if (tool.thumb) thumb = el("div", { class: "thumb" }, [el("img", { src: tool.thumb, alt: "", loading: "lazy" })]);
+    var chips = el("div", { class: "chips" }, [
+      el("span", { class: "chip beta-chip", text: t(BETA) + " · " + (PU.getLang() === "he" ? "ראשוני" : "preliminary") }),
+      tool.mode === "link" ? el("span", { class: "chip ext", text: PU.getLang() === "he" ? "אתר חיצוני ↗" : "External site ↗" }) : null
+    ]);
+    var actions = el("div", { class: "actions" });
+    tool.entries.forEach(function (en, i) {
+      var a;
+      if (tool.mode === "link") {
+        a = el("a", { class: "btn", href: en.path, target: "_blank", rel: "noopener", text: t(en.label) + " ↗" });
+      } else {
+        a = el("a", { class: "btn", href: viewerHref(tool, i), text: t(en.label) });
+      }
+      actions.appendChild(a);
+    });
+    if (tool.mode === "embed") {
+      var first = tool.entries[0];
+      actions.appendChild(el("a", { class: "btn plain", href: first.path, target: "_blank", rel: "noopener",
+        title: PU.getLang() === "he" ? "פתיחה בלשונית נפרדת (מומלץ בטלפון)" : "Open in its own tab (recommended on phones)",
+        text: "↗" }));
+    }
+    var body = el("div", { class: "body" }, [
+      chips,
+      el("h3", { text: t(tool.title) }),
+      el("p", { text: t(tool.desc) }),
+      tool.caveat ? el("div", { class: "caveat", text: t(tool.caveat) }) : null,
+      el("div", { class: "credit", text: t(tool.credit) }),
+      actions
+    ]);
+    return el("article", { class: "card" }, [thumb, body]);  // el() skips a null child
+  }
+
+  window.renderPortal = function () {
+    var app = document.getElementById("app");
+    app.innerHTML = "";
+    document.title = t(P.site.title) + " (" + t(BETA) + ")";
+    var head = el("header", { class: "site" }, [
+      el("div", {}, [el("h1", { text: t(P.site.title) }), el("p", { text: t(P.site.subtitle) })]),
+      PU.langSwitch()
+    ]);
+    app.appendChild(head);
+    var beta = el("div", { class: "beta", role: "note" }, [el("b", { text: t(BETA) + " ·" }), document.createTextNode(t(P.site.beta))]);
+    app.appendChild(beta);
+    app.appendChild(el("p", { class: "mobile", text: t(P.site.mobile) }));
+    P.groups.forEach(function (g) {
+      var tools = P.tools.filter(function (x) { return x.group === g.id; });
+      var sec = el("section", { class: "group" }, [
+        el("h2", { text: t(g.title) }), el("p", { text: t(g.intro) }),
+        el("div", { class: "grid" }, tools.map(card))
+      ]);
+      app.appendChild(sec);
+    });
+    var foot = el("footer", { class: "site" }, [el("span", { text: t(P.site.footer) })]);
+    if (P.site.feedback_url) foot.appendChild(el("a", { class: "btn", href: P.site.feedback_url, target: "_blank", rel: "noopener", text: t(P.site.feedback_label) }));
+    app.appendChild(foot);
+  };
+  window.renderPortal();
+})();
+</script>
+</body>
+</html>

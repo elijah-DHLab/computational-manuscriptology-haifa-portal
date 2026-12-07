@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>דברים רבה — ניתוח קלאסטרים</title>
+<style>
+:root {
+--bg:#f6f4f1; --surface:#ffffff; --surface2:#eeebe6; --border:#dedad3;
+--fg:#1c1a17; --fg2:#6b6560; --accent:#c0392b; --gold:#b5860d; --norm-line:#6f6255;
+--radius:8px; --font:'Heebo','Arial Hebrew','Segoe UI',Arial,sans-serif; --mono:'Consolas','Courier New',monospace;
+}
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) { --bg:#1a1816;--surface:#252320;--surface2:#2e2b28;--border:#3a3632;--fg:#f0ede8;--fg2:#9e9589;--norm-line:#cdbfae; color-scheme:dark; }
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--fg);font-size:14px;line-height:1.5}
+.header{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
+.header-title{font-size:1rem;font-weight:700}
+.header-sub{font-size:.75rem;color:var(--fg2)}
+.content{padding:18px 16px 48px;max-width:1500px;margin:0 auto}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 16px 12px;margin-bottom:16px}
+.card-title{font-size:.78rem;font-weight:700;letter-spacing:.04em;color:var(--fg2);margin:0 0 12px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 16px;align-items:end}
+.ctl{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--fg2)}
+.ctl select,.ctl input[type=number]{font-family:var(--font);font-size:.85rem;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--fg);width:100%}
+.ctl.inline{flex-direction:row;align-items:center;gap:6px;color:var(--fg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-family:var(--mono);font-size:.7rem;padding:3px 8px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--fg2);cursor:pointer;user-select:none}
+.chip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.row-note{font-size:.74rem;color:var(--fg2);margin-top:8px;line-height:1.6}
+.seg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.seg-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px}
+.seg-card.hi{border-color:var(--accent);background:rgba(192,57,43,.07)}
+.seg-card.mid{border-color:var(--gold);background:rgba(181,134,13,.06)}
+.seg-card.small{opacity:.55}
+.seg-label{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:6px;font-size:.84rem;font-weight:700}
+.seg-range{font-size:.68rem;color:var(--fg2);font-family:var(--mono);font-weight:400;direction:ltr}
+.bars{display:flex;flex-direction:column;gap:2px;direction:ltr}
+.bar-row{display:grid;grid-template-columns:20px 1fr 38px;gap:4px;align-items:center}
+.bar-label{font-size:.62rem;color:var(--fg2);font-family:var(--mono);text-align:center}
+.bar-track{height:9px;background:var(--border);border-radius:2px;position:relative}
+.bar-fill{height:100%;border-radius:2px}
+.norm-tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--norm-line);opacity:.8}
+.bar-val{font-size:.62rem;color:var(--fg2);font-family:var(--mono);text-align:left;direction:ltr}
+.vbars{display:flex;align-items:stretch;gap:3px;height:150px;direction:ltr}
+.vcol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.vval{height:12px;font-size:.55rem;font-family:var(--mono);color:var(--fg2);line-height:12px;white-space:nowrap}
+.vtrack{position:relative;width:100%;flex:1;background:var(--border);border-radius:2px}
+.vfill{position:absolute;bottom:0;left:0;right:0;border-radius:2px}
+.vtick{position:absolute;left:-2px;right:-2px;height:2px;background:var(--norm-line);opacity:.85}
+.vlab{height:13px;font-size:.62rem;font-family:var(--mono);color:var(--fg2);line-height:13px}
+.stat{margin-top:7px;font-size:.72rem;color:var(--fg2);line-height:1.6}
+.stat bdi,.stat b{font-family:var(--mono)}
+.stat b{color:var(--fg)}
+.stat .hi{color:var(--accent);font-weight:700}.stat .mid{color:var(--gold);font-weight:700}
+.warn{color:var(--gold);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:.72rem;color:var(--fg2)}
+.tooltip{position:fixed;background:var(--fg);color:var(--bg);font-size:.72rem;font-family:var(--mono);padding:5px 9px;border-radius:5px;pointer-events:none;z-index:200;white-space:nowrap;opacity:0;transition:opacity .1s;direction:rtl}
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto}
+.tab{padding:9px 16px;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--fg2);font-family:var(--font);font-size:.86rem;cursor:pointer;white-space:nowrap}
+.tab.on{color:var(--fg);border-bottom-color:var(--fg);font-weight:700}
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+.chart-grid.wide{grid-template-columns:1fr}
+.chart-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 12px 6px;min-width:0}
+.chart-title{font-size:.82rem;font-weight:700;margin-bottom:2px}
+.chart-sub{font-size:.7rem;color:var(--fg2);margin-bottom:6px}
+.chart-card svg{width:100%;height:auto;display:block;direction:ltr}
+@media(max-width:520px){.chart-grid{grid-template-columns:1fr}}
+.gtable{width:100%;border-collapse:collapse;font-size:.8rem}
+.gtable th{padding:6px 8px;text-align:right;font-weight:700;color:var(--fg2);border-bottom:2px solid var(--border);font-size:.74rem}
+.gtable td{padding:6px 8px;border-bottom:1px solid var(--border)}
+.gtable td.num,.gtable th.num{font-family:var(--mono);text-align:left;direction:ltr}
+.gtable tr.mid td{background:rgba(181,134,13,.1)}
+.gtable tr.hi td{background:rgba(192,57,43,.1);font-weight:700}
+.gtable tr.small td{opacity:.55}
+</style>
+</head>
+<body>
+<div class="header">
+<div class="header-title">דברים רבה — ניתוח קלאסטרים</div>
+<div class="header-sub" id="hdrSub"></div>
+</div>
+<div class="content">
+<div class="card">
+<div class="card-title">בחירת חלוקה והשוואה</div>
+<div class="controls">
+<label class="ctl">חלוקה
+<select id="mode">
+<option value="N">מספר חלוקות שווה (N)</option>
+<option value="K">בלוקים בגודל קבוע (K פסקאות)</option>
+</select>
+</label>
+<label class="ctl"><span id="paramLbl">מספר חלוקות N</span>
+<input type="number" id="param" min="2" value="7">
+</label>
+<label class="ctl">משווים אל
+<select id="ref">
+<option value="all">הפרופיל הכולל של כל החיבור</option>
+<option value="noLast">כל החיבור ללא היחידה האחרונה</option>
+<option value="custom">טווח פסקאות שאני בוחר</option>
+</select>
+</label>
+<label class="ctl" id="ctlFrom">מפסקה
+<input type="number" id="refFrom" min="1" value="1">
+</label>
+<label class="ctl" id="ctlTo">עד פסקה
+<input type="number" id="refTo" min="1" value="1">
+</label>
+<label class="ctl">סף מדגם קטן (פסקאות ביחידה)
+<input type="number" id="minN" min="0" value="20">
+</label>
+<label class="ctl">סולם ה-JS
+<select id="jsMetric">
+<option value="div">JS בבסיס 2 (0–1)</option>
+<option value="dist">מרחק JS (שורש, כמו בכלי הקודם)</option>
+</select>
+</label>
+<label class="ctl">כיוון עמודות הפרופיל
+<select id="orient">
+<option value="v">אנכי (מלמטה למעלה)</option>
+<option value="h">אופקי</option>
+</select>
+</label>
+</div>
+<div class="row-note" id="modeNote"></div>
+</div>
+<div class="card">
+<div class="card-title">קלאסטרים נדירים</div>
+<div class="controls">
+<label class="ctl inline"><input type="checkbox" id="mergeOn" checked> אחד קלאסטרים נדירים לעמודה "אחר" (בתצוגה בלבד)</label>
+<label class="ctl">סף נדירות (% מהחיבור)
+<input type="number" id="thr" min="0" max="20" step="0.5" value="2">
+</label>
+</div>
+<div class="chips" id="chips"></div>
+<div class="row-note">לחיצה על קלאסטר מציגה אותו בנפרד / מאחדת אותו. מדדי ה-JS מחושבים תמיד על כל הקלאסטרים בנפרד, כך שהאיחוד משפיע רק על התצוגה. כבה את האיחוד כדי לראות כל קלאסטר בעצמו.</div>
+</div>
+<div class="tabs">
+<button class="tab on" id="tab_profiles" onclick="setTab('profiles')">פרופילי קלאסטרים</button>
+<button class="tab" id="tab_scalars" onclick="setTab('scalars')">מדדים סקלריים</button>
+<button class="tab" id="tab_clusters" onclick="setTab('clusters')">לפי קלאסטר</button>
+<button class="tab" id="tab_overview" onclick="setTab('overview')">מכלול קלאסטרים</button>
+<button class="tab" id="tab_table" onclick="setTab('table')">טבלה</button>
+</div>
+<div id="panel_profiles" class="card">
+<div class="card-title" id="gridTitle">פרופילי קלאסטרים</div>
+<div class="seg-grid" id="grid"></div>
+<div class="legend" id="legend"></div>
+<div class="row-note" id="gridNote"></div>
+</div>
+<div id="panel_scalars" hidden>
+<div class="card">
+<div class="card-title" id="scalarTitle">מדדים סקלריים</div>
+<div class="chart-grid" id="scalarGrid"></div>
+<div class="row-note" id="scalarNote"></div>
+</div>
+</div>
+<div id="panel_clusters" hidden>
+<div class="card">
+<div class="card-title" id="clusterTitle">לפי קלאסטר</div>
+<div class="controls" style="margin-bottom:12px">
+<label class="ctl">סדר הגרפים
+<select id="clOrder">
+<option value="num">לפי מספר קלאסטר</option>
+<option value="freq">מהנפוץ לנדיר</option>
+<option value="flags">לפי מספר יחידות חריגות</option>
+</select>
+</label>
+</div>
+<div class="chart-grid" id="clusterGrid"></div>
+<div class="row-note" id="clusterNote"></div>
+</div>
+</div>
+<div id="panel_overview" hidden>
+<div class="card">
+<div class="card-title" id="ovTitle">מכלול קלאסטרים</div>
+<div class="controls" style="margin-bottom:12px">
+<label class="ctl">גודל הנקודה
+<select id="ovSize">
+<option value="share">שכיחות הקלאסטר ביחידה</option>
+<option value="conc">חלקה של היחידה בכלל הופעות הקלאסטר</option>
+</select>
+</label>
+<label class="ctl">סקאלת הגודל
+<select id="ovScale">
+<option value="global">אחידה לכל השורות</option>
+<option value="row">לפי שורה (המקסימום בכל שורה = נקודה מלאה)</option>
+</select>
+</label>
+<label class="ctl">צבע הנקודה
+<select id="ovColor">
+<option value="cluster">צבע הקלאסטר</option>
+<option value="dev">מעל / מתחת לפרופיל ההשוואה</option>
+</select>
+</label>
+<label class="ctl">סדר השורות
+<select id="ovOrder">
+<option value="num">לפי מספר קלאסטר</option>
+<option value="freq">מהנפוץ לנדיר</option>
+</select>
+</label>
+<label class="ctl inline"><input type="checkbox" id="ovRing" checked> סמן חריגות בטבעת</label>
+</div>
+<div style="overflow-x:auto;direction:ltr" id="ovWrap"></div>
+<div class="row-note" id="ovNote"></div>
+</div>
+</div>
+<div id="panel_table" hidden>
+<div class="card">
+<div class="card-title" id="tableTitle">טבלה</div>
+<div style="overflow-x:auto"><table class="gtable" id="tbl"></table></div>
+<div class="row-note" id="tableNote"></div>
+</div>
+</div>
+</div>
+<div class="tooltip" id="tooltip"></div>
+<script>
+const D = {"labels":"b228ccccccc81e2cd2a8cccc228ac2b2ceccccc3e212c78ecec33c1c1ccc22ccc2cccccccccec82e23e2c33c1cc1c1c232ec2c13228cc121c2ac1cccc21cc1ce23e72cec2eeeeec2c2ee22ec3ca32c222222182881e3873ccce3e5522cc22cceeccc89c2c2cc12283eecee8c72cb3e2e222378cecccccec7782c8c22ee5acccc91eee32ece3eec11cccecccea2c3c1311ccc1ceccee111eec2ac311ceceecceecc22ccccccc5cceee1ee8a122bc3e3cceeeeec32bbc5baceec3ce22a9c88cceeca2322832e82c22eec2ac2ccccc222ccc2c2cce28292cc32aaeea82cce2ccecec3c113caa12c82c22ee2c2ceca522caa21cce2b2eec31c11c2c33e3eccc2ec8cccb2cea822c2eec2c2e2ecc11eaeeccc2acce248cece3c2222c13cccc2c7c1c23bcee2eee2eeceeee2cceee9cc1ea1cc1c1ce121cecc2c22111ece3e11122222e2eecc2c2c2c1cc32c1122223e22e1212123e22ccacc221c3331112223132"};
+const NCH = D.labels.length, NC = 15, LRM = '‎';
+const lab = Array.from(D.labels, ch => parseInt(ch, 16));
+const clusterColors = ['#8ecae6','#219ebc','#023047','#ffb703','#fb8500','#e63946','#457b9d','#2a9d8f','#264653','#e9c46a','#f4a261','#a8dadc','#6a4c93','#c77dff','#80b918'];
+const $ = id => document.getElementById(id);
+const sum = v => v.reduce((s, x) => s + x, 0);
+const svgEl = (tag, attrs, inner = '') => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(' ')}>${inner}</${tag}>`;
+const P = Array.from({length: NC}, () => new Int32Array(NCH + 1));
+for (let i = 0; i < NCH; i++) for (let k = 0; k < NC; k++) P[k][i + 1] = P[k][i] + (lab[i] === k ? 1 : 0);
+const counts = (a, b) => Array.from({length: NC}, (_, k) => P[k][b] - P[k][a - 1]);
+const totalCounts = counts(1, NCH), share = totalCounts.map(c => c / NCH);
+function jsd(x, y) {                       // Jensen-Shannon divergence, base 2 (0..1)
+const sx = sum(x), sy = sum(y); if (!sx || !sy) return NaN;
+let d = 0;
+for (let k = 0; k < NC; k++) { const p = x[k] / sx, q = y[k] / sy, m = (p + q) / 2; if (p > 0) d += 0.5 * p * Math.log2(p / m); if (q > 0) d += 0.5 * q * Math.log2(q / m); }
+return d;
+}
+const entropyP = p => { let h = 0; for (const x of p) if (x > 0) h -= x * Math.log(x); return h; };   // natural log (nats)
+const quant = (arr, q) => arr.length ? arr[Math.min(arr.length - 1, Math.floor(q * arr.length))] : NaN;
+function pctRank(arr, v) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; arr[m] < v - 1e-12 ? lo = m + 1 : hi = m; } return arr.length ? lo / arr.length : NaN; }
+function pctMid(arr, v) {                  // mid-rank percentile: ties count half (matters for rare clusters)
+const n = arr.length; if (!n) return NaN;
+let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; arr[m] < v - 1e-12 ? lo = m + 1 : hi = m; }
+const less = lo; let lo2 = lo, hi2 = n; while (lo2 < hi2) { const m = (lo2 + hi2) >> 1; arr[m] <= v + 1e-12 ? lo2 = m + 1 : hi2 = m; }
+return (less + 0.5 * (lo2 - less)) / n;
+}
+const strideFor = L => Math.max(1, Math.ceil((NCH - L + 1) / 4000));
+const cacheJS = new Map(), cacheHD = new Map(), cacheSh = new Map();
+function nullDist(refKey, refC, L) {       // JS of a random window to the reference
+const key = refKey + '|' + L; if (cacheJS.has(key)) return cacheJS.get(key);
+const out = [];
+for (let s = 1; s + L - 1 <= NCH; s += strideFor(L)) { const v = jsd(counts(s, s + L - 1), refC); if (!isNaN(v)) out.push(v); }
+const arr = Float64Array.from(out).sort(); cacheJS.set(key, arr); return arr;
+}
+function nullStats(L) {                    // entropy and dominance of a random window
+if (cacheHD.has(L)) return cacheHD.get(L);
+const H = [], Dm = [];
+for (let s = 1; s + L - 1 <= NCH; s += strideFor(L)) { const p = counts(s, s + L - 1).map(x => x / L); H.push(entropyP(p)); Dm.push(Math.max(...p)); }
+const out = { H: Float64Array.from(H).sort(), D: Float64Array.from(Dm).sort() }; cacheHD.set(L, out); return out;
+}
+function nullShares(L) {                   // share of each cluster in a random window
+if (cacheSh.has(L)) return cacheSh.get(L);
+const arrs = Array.from({length: NC}, () => []);
+for (let s = 1; s + L - 1 <= NCH; s += strideFor(L)) for (let k = 0; k < NC; k++) arrs[k].push((P[k][s + L - 1] - P[k][s - 1]) / L);
+const out = arrs.map(a => Float64Array.from(a).sort()); cacheSh.set(L, out); return out;
+}
+function splitEven(a, b, n) { const len = b - a + 1, out = []; for (let i = 0; i < n; i++) { const s = a + Math.round(i * len / n), e = a + Math.round((i + 1) * len / n) - 1; if (e >= s) out.push([s, e]); } return out; }
+function splitK(a, b, K) { const out = []; for (let s = a; s <= b; s += K) out.push([s, Math.min(b, s + K - 1)]); return out; }
+function buildUnits() {
+const raw = st.mode === 'N' ? splitEven(1, NCH, Math.max(2, st.param | 0)) : splitK(1, NCH, Math.max(2, st.param | 0));
+return raw.map((u, i) => ({ label: `בלוק ${i + 1}`, short: String(i + 1), s: u[0], e: u[1] }));
+}
+const st = { mode:'N', param:7, ref:'all', refFrom:1, refTo:NCH, minN:20, mergeOn:true, thr:2, shown:new Set(), orient:'v', tab:'profiles', jsMetric:'div' };
+let R = null, MODEL = null;                // R = current reference {key, c, p, name}
+const J = v => st.jsMetric === 'dist' ? Math.sqrt(Math.max(0, v) * Math.LN2) : v;
+function setReference(units) {
+let a = 1, b = NCH, name = 'כל החיבור';
+if (st.ref === 'noLast' && units.length > 1) { b = units[units.length - 1].s - 1; name = 'כל החיבור ללא היחידה האחרונה'; }
+else if (st.ref === 'custom') { a = Math.max(1, Math.min(NCH, +st.refFrom || 1)); b = Math.max(a, Math.min(NCH, +st.refTo || NCH)); name = `פסקאות ${LRM}${a}–${b}${LRM}`; }
+const c = counts(a, b), n = sum(c);
+R = { key: `${a}-${b}`, a, b, c, p: c.map(x => x / n), name };
+}
+function defaultShown() { st.shown = new Set(); share.forEach((s, k) => { if (totalCounts[k] > 0 && s * 100 >= st.thr) st.shown.add(k); }); }
+function renderChips() {
+const el = $('chips'); el.innerHTML = '';
+share.forEach((s, k) => {
+if (!totalCounts[k]) return;
+const c = document.createElement('span');
+c.className = 'chip' + ((!st.mergeOn || st.shown.has(k)) ? ' on' : ''); c.textContent = `${k} · ${(s * 100).toFixed(1)}%`; c.style.opacity = st.mergeOn ? 1 : .6;
+c.onclick = () => { if (!st.mergeOn) return; st.shown.has(k) ? st.shown.delete(k) : st.shown.add(k); renderChips(); render(); };
+el.appendChild(c);
+});
+}
+function catsNow() {
+const present = share.map((_, k) => k).filter(k => totalCounts[k] > 0);
+const showList = st.mergeOn ? [...st.shown].sort((a, b) => a - b) : present;
+const merged = st.mergeOn ? present.filter(k => !st.shown.has(k)) : [];
+const cats = showList.map(k => ({ id: String(k), ks: [k], color: clusterColors[k] }));
+if (merged.length) cats.push({ id: 'אחר', ks: merged, color: '#9a928a', tip: 'מאוחדים: ' + merged.join(', ') });
+return cats;
+}
+const tip = $('tooltip');
+document.addEventListener('mousemove', e => { tip.style.left = (e.clientX + 12) + 'px'; tip.style.top = (e.clientY - 30) + 'px'; });
+const showTip = t => { tip.textContent = t; tip.style.opacity = 1; }, hideTip = () => { tip.style.opacity = 0; };
+const bindDots = root => root.querySelectorAll('.dot').forEach(el => { el.onmouseenter = () => showTip(el.dataset.t); el.onmouseleave = hideTip; });
+function setTab(name) {
+st.tab = name;
+['profiles', 'scalars', 'clusters', 'overview', 'table'].forEach(t => { $('panel_' + t).hidden = t !== name; $('tab_' + t).classList.toggle('on', t === name); });
+}
+function computeModel() {
+const units = buildUnits(); setReference(units);
+const data = units.map(u => {
+const c = counts(u.s, u.e), n = sum(c), p = c.map(x => x / n), js = jsd(c, R.c), nd = nullDist(R.key, R.c, n), ns = nullStats(n), H = entropyP(p), dom = Math.max(...p);
+return { u, c, n, p, js, lo: quant(nd, .05), med: quant(nd, .5), hi: quant(nd, .95), pct: pctRank(nd, js),
+H, dom, domK: p.indexOf(dom), pctH: pctRank(ns.H, H), pctD: pctRank(ns.D, dom),
+hLo: quant(ns.H, .05), hMed: quant(ns.H, .5), hHi: quant(ns.H, .95), dLo: quant(ns.D, .05), dMed: quant(ns.D, .5), dHi: quant(ns.D, .95) };
+});
+return { units, data };
+}
+function render() {
+MODEL = computeModel();
+$('hdrSub').textContent = `${NCH} פסקאות · ${totalCounts.filter(c => c > 0).length} קלאסטרים · ${MODEL.units.length} יחידות · השוואה אל ${R.name}`;
+renderProfiles(MODEL); renderScalars(MODEL); renderClusters(MODEL); renderOverview(MODEL); renderTable(MODEL);
+}
+function renderProfiles({ data }) {
+const cats = catsNow(), stable = data.filter(d => d.n >= st.minN);
+let maxV = 0;
+(stable.length ? stable : data).forEach(d => cats.forEach(cat => { maxV = Math.max(maxV, sum(cat.ks.map(k => d.p[k]))); }));
+cats.forEach(cat => { maxV = Math.max(maxV, sum(cat.ks.map(k => R.p[k]))); });
+maxV = Math.min(1, Math.max(0.15, Math.ceil(maxV * 20) / 20));
+$('gridTitle').textContent = `פרופילי קלאסטרים — ${data.length} יחידות · מושווים אל ${R.name}`;
+const grid = $('grid'); grid.innerHTML = '';
+data.forEach(d => {
+const small = d.n < st.minN, cls = small ? 'small' : (d.pct >= .99 ? 'hi' : d.pct >= .95 ? 'mid' : ''), jsCls = small ? '' : (d.pct >= .99 ? 'hi' : d.pct >= .95 ? 'mid' : '');
+const card = document.createElement('div'); card.className = 'seg-card ' + cls;
+card.innerHTML = `
+<div class="seg-label"><span>${d.u.label}</span><span class="seg-range">${d.u.s}–${d.u.e} · n=${d.n}</span></div>
+<div class="${st.orient === 'v' ? 'vbars' : 'bars'}"></div>
+<div class="stat">
+JS מול ${R.name}: <b class="${jsCls}">${J(d.js).toFixed(3)}</b> · אחוזון <b class="${jsCls}">${isNaN(d.pct) ? '—' : Math.round(d.pct * 100)}</b><br>
+טווח באקראי (n=<bdi>${d.n}</bdi>): <bdi>${J(d.lo).toFixed(3)}–${J(d.hi).toFixed(3)}</bdi> · חציון <bdi>${J(d.med).toFixed(3)}</bdi>
+${small ? `<br><span class="warn">⚠ מדגם קטן (n<bdi>&lt;${st.minN}</bdi>)</span>` : ''}
+</div>`;
+const bars = card.querySelector('.vbars, .bars');
+cats.forEach(cat => {
+const v = sum(cat.ks.map(k => d.p[k])), r = sum(cat.ks.map(k => R.p[k])), row = document.createElement('div');
+if (st.orient === 'v') {
+row.className = 'vcol';
+row.innerHTML = `<div class="vval">${v === 0 ? '' : v.toFixed(2).replace(/^0/, '')}</div><div class="vtrack"><div class="vfill" style="height:${Math.min(100, v / maxV * 100).toFixed(1)}%;background:${cat.color}"></div><div class="vtick" style="bottom:calc(${Math.min(100, r / maxV * 100).toFixed(1)}% - 1px)"></div></div><div class="vlab">${cat.id}</div>`;
+} else {
+row.className = 'bar-row';
+row.innerHTML = `<div class="bar-label">${cat.id}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, v / maxV * 100).toFixed(1)}%;background:${cat.color}"></div><div class="norm-tick" style="left:${Math.min(100, r / maxV * 100).toFixed(1)}%"></div></div><div class="bar-val">${v === 0 ? '—' : v.toFixed(2)}</div>`;
+}
+const cnt = sum(cat.ks.map(k => d.c[k])), dl = v - r;
+row.onmouseenter = () => showTip(`${d.u.label} · קלאסטר ${cat.id}: ${v.toFixed(3)} (${cnt}/${d.n}) | ${R.name}: ${r.toFixed(3)} | Δ${dl > 0 ? '+' : ''}${dl.toFixed(3)}${cat.tip ? ' | ' + cat.tip : ''}`);
+row.onmouseleave = hideTip;
+bars.appendChild(row);
+});
+grid.appendChild(card);
+});
+$('legend').innerHTML = `
+<span><span style="display:inline-block;width:14px;height:3px;background:var(--norm-line);vertical-align:middle"></span> פרופיל ההשוואה (${R.name})</span>
+<span style="color:var(--gold)">■ אחוזון ≥ 95 — רחוק יותר מ-95% מהחלונות האקראיים באותו גודל</span>
+<span style="color:var(--accent)">■ אחוזון ≥ 99</span>
+<span>יחידות דהויות: קטנות מ-${st.minN} פסקאות (${data.length - stable.length} כאלה)</span>`;
+$('gridNote').innerHTML = `<b>איך לקרוא:</b> JS הוא מרחק בין פרופיל היחידה לפרופיל ההשוואה (0 = זהים, 1 = שונים לגמרי). ביחידות קטנות הוא גדול גם בלי חריגות, ולכן מוצג "הטווח באקראי": 5%–95% של חלונות רצופים אקראיים מאותו גודל מכל החיבור, מושווים לאותו פרופיל. האחוזון תיאורי בלבד, בלי תיקון לריבוי היחידות ובלי מבחן מובהקות.`;
+}
+function lineChart(cfg, data, units) {
+const n = data.length, rot = n > 14 || units.some(u => (u.short || u.label).length > 4);
+const W = Math.max(430, 70 + n * 14), H = rot ? 270 : 230, m = { t: 14, r: 16, b: rot ? 62 : 30, l: 46 };
+const iW = W - m.l - m.r, iH = H - m.t - m.b, all = [];
+cfg.series.forEach(s => s.vals.forEach(v => all.push(v)));
+if (cfg.bands) cfg.bands.forEach(b => all.push(b.lo, b.hi));
+if (cfg.refLine) all.push(cfg.refLine.v);
+let mn = cfg.zero ? 0 : Math.min(...all), mx = Math.max(...all);
+const pad = (mx - mn) * 0.06 || 0.01; mx += pad; if (!cfg.zero) mn -= pad;
+const xS = i => m.l + (i + 0.5) / n * iW, yS = v => m.t + iH - (v - mn) / (mx - mn) * iH;
+let s = '';
+const rawStep = (mx - mn) / 4, mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+const step = [1, 2, 5, 10].map(f => f * mag).find(x => x >= rawStep - 1e-12), dec = step >= 1 ? 0 : Math.ceil(-Math.log10(step) - 1e-9);
+for (let v = Math.ceil(mn / step - 1e-9) * step; v <= mx + 1e-9; v += step) {
+const y = yS(v);
+s += svgEl('line', { x1: m.l, y1: y, x2: m.l + iW, y2: y, stroke: 'var(--border)', 'stroke-width': 1 });
+s += svgEl('text', { x: m.l - 5, y: y + 3, 'font-size': 9, fill: 'var(--fg2)', 'text-anchor': 'end', 'font-family': 'monospace' }, v.toFixed(dec));
+}
+if (cfg.refLine) {
+const y = yS(cfg.refLine.v);
+s += svgEl('line', { x1: m.l, y1: y, x2: m.l + iW, y2: y, stroke: 'var(--norm-line)', 'stroke-width': 1.5, 'stroke-dasharray': '4,3' });
+s += svgEl('text', { x: m.l + iW, y: y - 4, 'font-size': 9, fill: 'var(--norm-line)', 'text-anchor': 'end' }, cfg.refLine.label);
+}
+if (cfg.bands) data.forEach((d, i) => {
+const b = cfg.bands[i], x = xS(i), w = Math.min(14, iW / n * 0.6);
+s += svgEl('rect', { x: x - w / 2, y: yS(b.hi), width: w, height: Math.max(1, yS(b.lo) - yS(b.hi)), rx: 2, fill: 'var(--fg2)', opacity: d.n < st.minN ? .12 : .22 });
+s += svgEl('line', { x1: x - w / 2, y1: yS(b.med), x2: x + w / 2, y2: yS(b.med), stroke: 'var(--fg2)', 'stroke-width': 1, opacity: .6 });
+});
+cfg.series.forEach(sr => { s += svgEl('path', { d: sr.vals.map((v, i) => `${i ? 'L' : 'M'}${xS(i)},${yS(v)}`).join(' '), fill: 'none', stroke: sr.color, 'stroke-width': 1.6, opacity: .6, 'stroke-linejoin': 'round' }); });
+cfg.series.forEach((sr, si) => sr.vals.forEach((v, i) => {
+const f = cfg.flags && si === 0 ? cfg.flags[i] : 0, fill = f === 2 ? 'var(--accent)' : f === 1 ? 'var(--gold)' : sr.color;
+s += svgEl('circle', { cx: xS(i), cy: yS(v), r: f ? 4.6 : 3.4, fill, stroke: 'var(--surface2)', 'stroke-width': 1.2, opacity: data[i].n < st.minN ? .4 : 1, class: 'dot', 'data-t': `${units[i].label} · ${sr.name}: ${v.toFixed(3)}${cfg.tips ? ' | ' + cfg.tips[i] : ''}` });
+}));
+units.forEach((u, i) => {
+const txt = u.short || u.label, x = xS(i), y = m.t + iH + 14; if (n > 30 && i % 2) return;
+s += svgEl('text', rot ? { x, y, 'font-size': 8.5, fill: 'var(--fg2)', 'text-anchor': 'end', transform: `rotate(-45 ${x} ${y})`, 'font-family': 'monospace' }
+: { x, y, 'font-size': 9, fill: 'var(--fg2)', 'text-anchor': 'middle', 'font-family': 'monospace' }, txt);
+});
+return `<div class="chart-card"><div class="chart-title">${cfg.title}</div><div class="chart-sub">${cfg.sub}</div>
+<div style="overflow-x:auto;direction:ltr"><svg viewBox="0 0 ${W} ${H}" style="min-width:${W}px" xmlns="http://www.w3.org/2000/svg">${s}</svg></div></div>`;
+}
+function renderScalars({ data, units }) {
+const flagUp = d => d.n < st.minN ? 0 : d.pct >= .99 ? 2 : d.pct >= .95 ? 1 : 0;
+const flagTwo = (pct, d) => d.n < st.minN ? 0 : (pct <= .01 || pct >= .99) ? 2 : (pct <= .05 || pct >= .95) ? 1 : 0;
+const charts = [
+{ title: `JS מול הפרופיל: ${R.name}`, sub: 'מרחק בין פרופיל היחידה להשוואה. הפס האפור: 5%–95% של חלונות אקראיים מאותו גודל.',
+series: [{ name: 'JS', color: '#3d5a73', vals: data.map(d => J(d.js)) }], bands: data.map(d => ({ lo: J(d.lo), hi: J(d.hi), med: J(d.med) })), zero: true, flags: data.map(flagUp), tips: data.map(d => `אחוזון ${Math.round(d.pct * 100)} · n=${d.n}`) },
+{ title: 'אנטרופיה H', sub: 'פיזור הקלאסטרים ביחידה (log טבעי). גבוה = מפוזר, נמוך = מרוכז. יחידה קטנה נוטה לאנטרופיה נמוכה, וזה כבר כלול בפס האפור.',
+series: [{ name: 'H', color: '#b5860d', vals: data.map(d => d.H) }], bands: data.map(d => ({ lo: d.hLo, hi: d.hHi, med: d.hMed })), refLine: { v: entropyP(R.p), label: `H של ${R.name}` },
+flags: data.map(d => flagTwo(d.pctH, d)), tips: data.map(d => `אחוזון ${Math.round(d.pctH * 100)} · n=${d.n}`) },
+{ title: 'דומיננטיות', sub: 'שכיחות הקלאסטר הנפוץ ביותר ביחידה. ריחוף מעל נקודה מציג איזה קלאסטר הוא הדומיננטי.',
+series: [{ name: 'דומיננטיות', color: '#1a7f72', vals: data.map(d => d.dom) }], bands: data.map(d => ({ lo: d.dLo, hi: d.dHi, med: d.dMed })), refLine: { v: Math.max(...R.p), label: `מקס׳ של ${R.name}` },
+flags: data.map(d => flagTwo(d.pctD, d)), tips: data.map(d => `קלאסטר ${d.domK} · אחוזון ${Math.round(d.pctD * 100)} · n=${d.n}`) }
+];
+$('scalarTitle').textContent = `מדדים סקלריים — ${data.length} יחידות · השוואה אל ${R.name}`;
+$('scalarGrid').className = 'chart-grid' + (data.length > 24 ? ' wide' : '');
+$('scalarGrid').innerHTML = charts.map(c => lineChart(c, data, units)).join(''); bindDots($('scalarGrid'));
+$('scalarNote').innerHTML = `<b>איך לקרוא:</b> הנקודות מחוברות בקו רק כדי להראות את הרצף לאורך החיבור. הפס האפור מראה מה קורה בחלון אקראי מאותו גודל, ולכן אפשר להשוות יחידות בגדלים שונים. כתום-זהב: מחוץ ל-5%–95% (ב-JS: מעל 95%). אדום: מחוץ ל-1%–99% (ב-JS: מעל 99%). אלה סימונים תיאוריים, בלי תיקון לריבוי בדיקות ובלי מבחן מובהקות. יחידות קטנות מ-${st.minN} פסקאות דהויות.`;
+}
+function renderClusters({ data, units }) {
+const ks = share.map((_, k) => k).filter(k => totalCounts[k] > 0);
+const items = ks.map(k => {
+const nulls = data.map(d => nullShares(d.n)[k]), pcts = data.map((d, i) => pctMid(nulls[i], d.p[k]));
+const flags = data.map((d, i) => d.n < st.minN ? 0 : (pcts[i] <= .01 || pcts[i] >= .99) ? 2 : (pcts[i] <= .05 || pcts[i] >= .95) ? 1 : 0);
+return { k, pcts, flags, nFlag: flags.filter(f => f > 0).length, bands: nulls.map(a => ({ lo: quant(a, .05), hi: quant(a, .95), med: quant(a, .5) })) };
+});
+const order = $('clOrder').value;
+if (order === 'freq') items.sort((a, b) => totalCounts[b.k] - totalCounts[a.k]);
+else if (order === 'flags') items.sort((a, b) => b.nFlag - a.nFlag || totalCounts[b.k] - totalCounts[a.k]);
+const charts = items.map(it => { const k = it.k; return {
+title: `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${clusterColors[k]};margin-inline-end:6px"></span>קלאסטר ${k} · ${(share[k] * 100).toFixed(1)}% מהחיבור (${totalCounts[k]} פסקאות)`,
+sub: `${R.name}: ${(R.p[k] * 100).toFixed(1)}% · יחידות מסומנות: ${it.nFlag} מתוך ${data.filter(d => d.n >= st.minN).length} שמתאימות לסף`,
+series: [{ name: 'שכיחות', color: clusterColors[k], vals: data.map(d => d.p[k]) }], bands: it.bands, zero: true, refLine: { v: R.p[k], label: R.name }, flags: it.flags,
+tips: data.map((d, i) => `${d.c[k]}/${d.n} פסקאות · אחוזון ${Math.round(it.pcts[i] * 100)}`) }; });
+$('clusterTitle').textContent = `לפי קלאסטר — ${ks.length} קלאסטרים · ${data.length} יחידות · השוואה אל ${R.name}`;
+$('clusterGrid').className = 'chart-grid' + (data.length > 24 ? ' wide' : '');
+$('clusterGrid').innerHTML = charts.map(c => lineChart(c, data, units)).join(''); bindDots($('clusterGrid'));
+const absent = share.map((_, k) => k).filter(k => totalCounts[k] === 0);
+$('clusterNote').innerHTML = `<b>איך לקרוא:</b> לכל קלאסטר גרף משלו עם ציר משלו, כך שגם קלאסטרים נדירים נראים בנפרד. הפס האפור: 5%–95% של חלונות רצופים אקראיים מאותו גודל, והקו המקווקו: שכיחות הקלאסטר בהשוואה שבחרת. כתום-זהב: מחוץ ל-5%–95%, אדום: מחוץ ל-1%–99%, בשני הכיוונים. בקלאסטרים נדירים רוב החלונות האקראיים מכילים 0 פסקאות, ולכן הטווח האפור צמוד לאפס, והאחוזון מחושב עם חצי משקל לשוויון. הסימונים תיאוריים, בלי תיקון לריבוי בדיקות, ולכן כמה סימונים צפויים להופיע גם במקרה.${absent.length ? ` קלאסטרים שאינם קיימים בנתונים: ${absent.join(', ')}.` : ''}`;
+}
+function renderOverview({ data, units }) {
+const size = $('ovSize').value, scale = $('ovScale').value, colorMode = $('ovColor').value, order = $('ovOrder').value, ring = $('ovRing').checked;
+const items = data.map(d => ({ label: d.u.label, short: d.u.short, c: d.c, n: d.n, p: d.p }));
+let rowsC = catsNow();
+if (order === 'freq') { const tot = cat => sum(cat.ks.map(k => totalCounts[k])), other = rowsC.filter(c => c.id === 'אחר'); rowsC = rowsC.filter(c => c.id !== 'אחר').sort((a, b) => tot(b) - tot(a)).concat(other); }
+const catTot = cat => sum(cat.ks.map(k => totalCounts[k]));
+const val = (it, cat) => size === 'share' ? sum(cat.ks.map(k => it.p[k])) : sum(cat.ks.map(k => it.c[k])) / catTot(cat);
+const stable = items.map((it, i) => it.n >= st.minN ? i : -1).filter(i => i >= 0), use = stable.length ? stable : items.map((_, i) => i);
+const rowMax = rowsC.map(cat => Math.max(1e-9, ...use.map(i => val(items[i], cat)))), gMax = Math.max(...rowMax);
+const nC = items.length, nR = rowsC.length, cw = nC <= 14 ? 46 : nC <= 30 ? 30 : 22, rh = 30, rmax = Math.min(cw, rh) / 2 - 2;
+const rot = nC > 14 || items.some(it => it.short.length > 4), L = 132, Rr = scale === 'row' ? 78 : 16, topH = rot ? 70 : 36, botH = 58;
+const W = L + nC * cw + Rr, H = topH + nR * rh + botH, xC = i => L + (i + 0.5) * cw, yC = r => topH + (r + 0.5) * rh;
+let s = '';
+rowsC.forEach((cat, r) => {
+if (r % 2 === 0) s += svgEl('rect', { x: 0, y: topH + r * rh, width: W, height: rh, fill: 'var(--surface2)', opacity: .55 });
+const tp = sum(cat.ks.map(k => totalCounts[k])) / NCH * 100;
+s += svgEl('circle', { cx: 14, cy: yC(r), r: 5, fill: cat.color });
+s += svgEl('text', { x: 26, y: yC(r) + 4, 'font-size': 12, 'font-weight': 700, fill: 'var(--fg)', 'font-family': 'monospace' }, cat.id === 'אחר' ? 'אחר' : `קל׳ ${cat.id}`);
+s += svgEl('text', { x: L - 8, y: yC(r) + 3.5, 'font-size': 9.5, fill: 'var(--fg2)', 'text-anchor': 'end', 'font-family': 'monospace' }, `${tp.toFixed(1)}%`);
+if (scale === 'row') s += svgEl('text', { x: L + nC * cw + 8, y: yC(r) + 3.5, 'font-size': 9.5, fill: 'var(--fg2)', 'font-family': 'monospace' }, `מקס׳ ${(rowMax[r] * 100).toFixed(rowMax[r] < .1 ? 1 : 0)}%`);
+});
+items.forEach((it, i) => {
+const x = xC(i), y = topH - 8, small = it.n < st.minN; if (nC > 30 && i % 2) return;
+s += svgEl('text', rot ? { x, y, 'font-size': 9, fill: 'var(--fg2)', 'text-anchor': 'start', transform: `rotate(-50 ${x} ${y})`, 'font-family': 'monospace', opacity: small ? .5 : 1 }
+: { x, y, 'font-size': 10, fill: 'var(--fg2)', 'text-anchor': 'middle', 'font-family': 'monospace', opacity: small ? .5 : 1 }, it.short);
+});
+let nRing = 0;
+rowsC.forEach((cat, r) => items.forEach((it, i) => {
+const v = val(it, cat), vmax = scale === 'row' ? rowMax[r] : gMax, rad = v > 0 ? rmax * Math.sqrt(Math.min(1, v / vmax)) : 0;
+const sh = sum(cat.ks.map(k => it.p[k])), rf = sum(cat.ks.map(k => R.p[k])), cnt = sum(cat.ks.map(k => it.c[k]));
+let fill = cat.color;
+if (colorMode === 'dev') { const lr = Math.log2((sh + .005) / (rf + .005)), a = Math.min(1, Math.abs(lr) / 1.5); fill = lr >= 0 ? `rgba(192,57,43,${(.3 + .7 * a).toFixed(2)})` : `rgba(44,127,181,${(.3 + .7 * a).toFixed(2)})`; }
+const dim = it.n < st.minN ? .4 : 1; let pct = NaN, flag = 0;
+if (ring && cat.ks.length === 1 && it.n >= st.minN) { pct = pctMid(nullShares(it.n)[cat.ks[0]], it.p[cat.ks[0]]); flag = (pct <= .01 || pct >= .99) ? 2 : (pct <= .05 || pct >= .95) ? 1 : 0; if (flag) nRing++; }
+const tipT = `${it.label} · קלאסטר ${cat.id}: ${(sh * 100).toFixed(1)}% מהיחידה (${cnt}/${it.n}) | ${(cnt / catTot(cat) * 100).toFixed(1)}% מכלל הקלאסטר | ${R.name}: ${(rf * 100).toFixed(1)}%${isNaN(pct) ? '' : ' | אחוזון ' + Math.round(pct * 100)}`;
+s += svgEl('circle', rad > 0 ? { cx: xC(i), cy: yC(r), r: rad, fill, opacity: dim, 'pointer-events': 'none' } : { cx: xC(i), cy: yC(r), r: 1.2, fill: 'var(--fg2)', opacity: .35, 'pointer-events': 'none' });
+if (flag) s += svgEl('circle', { cx: xC(i), cy: yC(r), r: rad + 3, fill: 'none', stroke: flag === 2 ? 'var(--accent)' : 'var(--gold)', 'stroke-width': 2, 'pointer-events': 'none' });
+s += svgEl('rect', { x: xC(i) - cw / 2, y: yC(r) - rh / 2, width: cw, height: rh, fill: 'transparent', class: 'dot', 'data-t': tipT });
+}));
+const ly = topH + nR * rh + 30; let lx = L;
+s += svgEl('text', { x: 8, y: ly + 4, 'font-size': 10, fill: 'var(--fg2)' }, 'גודל הנקודה:');
+[0.25, 0.5, 1].forEach(f => {
+lx += 8; const r0 = rmax * Math.sqrt(f);
+s += svgEl('circle', { cx: lx + r0, cy: ly, r: r0, fill: 'var(--fg2)', opacity: .55 });
+const lbl = scale === 'row' ? `${Math.round(f * 100)}% ממקס׳ השורה` : `${(f * gMax * 100).toFixed(f * gMax < .1 ? 1 : 0)}%`;
+s += svgEl('text', { x: lx + 2 * r0 + 5, y: ly + 4, 'font-size': 9.5, fill: 'var(--fg2)', 'font-family': 'monospace' }, lbl); lx += 2 * r0 + 5 + lbl.length * 6 + 18;
+});
+if (colorMode === 'dev') { s += svgEl('circle', { cx: lx + 8, cy: ly, r: 6, fill: 'rgba(192,57,43,.85)' }); s += svgEl('text', { x: lx + 18, y: ly + 4, 'font-size': 9.5, fill: 'var(--fg2)' }, 'מעל ההשוואה'); lx += 100; s += svgEl('circle', { cx: lx + 8, cy: ly, r: 6, fill: 'rgba(44,127,181,.85)' }); s += svgEl('text', { x: lx + 18, y: ly + 4, 'font-size': 9.5, fill: 'var(--fg2)' }, 'מתחת להשוואה'); }
+$('ovWrap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="min-width:${W}px;width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">${s}</svg>`; bindDots($('ovWrap'));
+$('ovTitle').textContent = `מכלול קלאסטרים — ${nR} שורות × ${nC} יחידות · השוואה אל ${R.name}`;
+$('ovNote').innerHTML = `<b>איך לקרוא:</b> שורה לכל קלאסטר (באחוז שלו מכלל החיבור), עמודה לכל יחידה. שטח הנקודה פרופורציוני ל${size === 'share' ? 'שכיחות הקלאסטר בתוך היחידה' : 'חלק מכלל הופעות הקלאסטר שנמצא ביחידה (סכום כל השורה הוא 100%)'}, ${scale === 'row' ? 'ובכל שורה הנקודה הגדולה ביותר היא המקסימום של אותה שורה, כך שרואים את התבנית של כל קלאסטר גם כשהוא נדיר, אך אי אפשר להשוות גדלים בין שורות' : 'באותה סקאלה לכל השורות, ולכן קלאסטרים נדירים נראים קטנים מאוד'}. ${colorMode === 'dev' ? 'אדום: הקלאסטר שכיח ביחידה יותר מבפרופיל ההשוואה, כחול: פחות; העוצמה לפי היחס ביניהם.' : ''} ${ring ? `טבעת: שכיחות הקלאסטר ביחידה מחוץ ל-5%–95% (זהב) או מחוץ ל-1%–99% (אדום) של חלונות אקראיים מאותו גודל, בשני הכיוונים (${nRing} סימונים כעת). מוצגת רק לקלאסטרים בודדים וליחידות מעל סף המדגם, תיאורית בלבד.` : ''} נקודות אפורות קטנות מאוד: הקלאסטר אינו מופיע ביחידה. יחידות קטנות מ-${st.minN} פסקאות דהויות.`;
+}
+function renderTable({ data }) {
+$('tableTitle').textContent = `טבלה — ${data.length} יחידות · השוואה אל ${R.name}`;
+$('tbl').innerHTML = `<thead><tr><th>יחידה</th><th class="num">פסקאות</th><th class="num">n</th><th class="num">JS מול ${R.name}</th><th class="num">אחוזון JS</th><th class="num">טווח באקראי (5%–95%)</th><th class="num">אנטרופיה H</th><th class="num">דומיננטיות</th><th class="num">קלאסטר דומיננטי</th></tr></thead><tbody>` +
+data.map(d => { const small = d.n < st.minN, cls = small ? 'small' : d.pct >= .99 ? 'hi' : d.pct >= .95 ? 'mid' : '';
+return `<tr class="${cls}"><td>${d.u.label}${small ? ' ⚠' : ''}</td><td class="num">${d.u.s}–${d.u.e}</td><td class="num">${d.n}</td><td class="num">${J(d.js).toFixed(4)}</td><td class="num">${Math.round(d.pct * 100)}</td><td class="num">${J(d.lo).toFixed(3)}–${J(d.hi).toFixed(3)}</td><td class="num">${d.H.toFixed(4)}</td><td class="num">${d.dom.toFixed(4)}</td><td class="num">${d.domK}</td></tr>`; }).join('') + '</tbody>';
+$('tableNote').innerHTML = `⚠ יחידה קטנה מ-${st.minN} פסקאות. שורה זהב: אחוזון JS ≥ 95, אדומה: ≥ 99, תיאורי בלבד. סולם ה-JS: ${st.jsMetric === 'dist' ? 'מרחק JS (שורש של ה-divergence ב-log טבעי), כמו בכלי הקודם' : 'divergence בבסיס 2, בין 0 ל-1'}. אנטרופיה ב-log טבעי.`;
+}
+const NOTES = { N: 'החיבור מחולק ל-N בלוקים שווים (±פסקה אחת).', K: 'בלוקים בגודל קבוע. הבלוק האחרון עשוי להיות קצר, ויסומן כמדגם קטן.' };
+function syncUI() {
+$('paramLbl').textContent = st.mode === 'N' ? 'מספר חלוקות N' : 'גודל בלוק K (פסקאות)';
+$('modeNote').textContent = NOTES[st.mode];
+$('ctlFrom').style.display = $('ctlTo').style.display = st.ref === 'custom' ? '' : 'none';
+}
+function bind() {
+$('mode').onchange = e => { st.mode = e.target.value; st.param = st.mode === 'N' ? 7 : 100; $('param').value = st.param; syncUI(); render(); };
+$('param').oninput = e => { st.param = +e.target.value || 2; render(); };
+$('ref').onchange = e => { st.ref = e.target.value; syncUI(); render(); };
+$('refFrom').oninput = e => { st.refFrom = +e.target.value || 1; render(); };
+$('refTo').oninput = e => { st.refTo = +e.target.value || NCH; render(); };
+$('minN').oninput = e => { st.minN = +e.target.value || 0; render(); };
+$('orient').onchange = e => { st.orient = e.target.value; render(); };
+$('jsMetric').onchange = e => { st.jsMetric = e.target.value; render(); };
+$('mergeOn').onchange = e => { st.mergeOn = e.target.checked; renderChips(); render(); };
+$('thr').oninput = e => { st.thr = +e.target.value || 0; defaultShown(); renderChips(); render(); };
+['clOrder', 'ovSize', 'ovScale', 'ovColor', 'ovOrder', 'ovRing'].forEach(id => $(id).onchange = () => render());
+}
+$('refTo').value = NCH; st.refTo = NCH;
+defaultShown(); renderChips(); bind(); syncUI(); render();
+window.__dbg = { jsd, counts, nullDist, nullStats, nullShares, pctMid, entropyP, buildUnits, st, lab, getR: () => R, setTab, J };
+</script>
+<!-- portal-beta-ribbon --><script src="../../assets/beta-ribbon.js"></script>
+</body>
+</html>

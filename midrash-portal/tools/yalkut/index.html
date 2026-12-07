@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ילקוט שמעוני – סגנון ומקורות</title>
+<style>
+  :root { color-scheme: light; --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781; --border:rgba(11,11,11,.10); --accent:#2a78d6; }
+  @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781; --border:rgba(255,255,255,.10); --accent:#3987e5; } }
+  * { box-sizing:border-box; } body { margin:0; background:var(--page); color:var(--ink); font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:28px 16px 56px; } h1 { font-size:26px; margin:0 0 6px; } .lead { color:var(--ink2); max-width:760px; margin:0 0 24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+  a.card { display:block; background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; text-decoration:none; color:inherit; }
+  a.card:hover { border-color:var(--accent); } a.card img { display:block; width:100%; height:190px; object-fit:cover; object-position:top; border-bottom:1px solid var(--border); }
+  .card div { padding:12px 14px 14px; } .card b { display:block; font-size:17px; margin-bottom:4px; } .card span { color:var(--ink2); font-size:14px; } .tag { color:var(--accent); font-size:12px; font-weight:600; }
+  .note { color:var(--muted); font-size:13px; margin-top:22px; direction:ltr; text-align:left; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ילקוט שמעוני – סגנון ומקורות</h1>
+  <p class="lead">שלושה דאשבורדים של קריאה רחוקה על ילקוט שמעוני (תורה ונ"ך), על בסיס סיווג סגנון (שישה סגנונות של ספרות חז"ל) ואיתור המקור הדומה ביותר (RWFS) לכל מקטע של כ-50 מילים. לכל אלמנט יש אייקון ? עם הסבר.</p>
+  <div class="grid">
+    <a class="card" href="source_map.html"><img src="docs/img/source_map_matrix.jpg" alt=""><div><span class="tag">דאשבורד 3</span><b>מפת המקורות</b><span>ריצות מקור לכל פרשה וספר, החיבורים הדומיננטיים, מצב עם/בלי ניקוי, אורך אמיתי וזום לקטע.</span></div></a>
+    <a class="card" href="style_matrix.html"><img src="docs/img/style_matrix_strip.jpg" alt=""><div><span class="tag">דאשבורד 2</span><b>מטריצת הסגנון</b><span>הרכב סגנוני והתחלפויות סגנון בכל הפרשות והספרים: מטריצה, רצועת התנ"ך ותמונת-על.</span></div></a>
+    <a class="card" href="style_ribbon.html"><img src="docs/img/style_ribbon_two_panels.jpg" alt=""><div><span class="tag">דאשבורד 1</span><b>רצועת סגנון, שני קטעים זה מול זה</b><span>בחירת כל קטע (פרשה, ספר או פרקים) והשוואה, ברירת מחדל: משפטים מול יהושע.</span></div></a>
+  </div>
+  <p class="note">Three dependency-free dashboards. Data: <code>data/yalkut_chunks.json</code>, <code>data/source_runs.json</code>. See README.md / README.he.md. If a page shows a drop zone, serve this folder with <code>python serve.py</code>.</p>
+</main>
+<!-- portal-beta-ribbon --><script src="../../assets/beta-ribbon.js"></script>
+</body>
+</html>

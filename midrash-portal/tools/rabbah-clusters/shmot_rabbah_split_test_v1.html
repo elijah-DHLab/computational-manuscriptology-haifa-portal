@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>שמות רבה — מבחן החלוקה לשני חלקים</title>
+<style>
+:root { --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781; --grid:#e1e0d9; --base:#c3c2b7; --border:rgba(11,11,11,.12); --a:#2a78d6; --b:#eb6834; --accent:#c0392b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:1320px; margin:0 auto; padding:18px 16px 60px; }
+h1 { font-size:22px; margin:0 0 2px; } .sub { color:var(--ink2); margin:0 0 14px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+.row { display:flex; flex-wrap:wrap; gap:10px 20px; align-items:center; }
+label { display:inline-flex; gap:6px; align-items:center; color:var(--ink2); font-size:13px; }
+select, input[type=number], button { font:inherit; font-size:13px; color:var(--ink); background:var(--surface); border:1px solid var(--base); border-radius:6px; padding:4px 8px; }
+input[type=number] { width:70px; } button { cursor:pointer; } button:hover { background:var(--grid); }
+button.on { border-color:var(--a); color:var(--a); font-weight:600; } button.exp { border-color:var(--ink2); }
+.tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+.stats { display:flex; flex-wrap:wrap; gap:8px 30px; align-items:flex-start; }
+.stat b { display:block; font-size:21px; font-variant-numeric:tabular-nums; } .stat span { font-size:12px; color:var(--ink2); }
+table.cm { border-collapse:collapse; font-size:13px; direction:rtl; } table.cm td, table.cm th { border:1px solid var(--base); padding:3px 9px; text-align:center; font-variant-numeric:tabular-nums; }
+table.cm th { background:var(--grid); font-weight:600; } .bad { background:#fbe9e3; }
+#chart { direction:ltr; overflow-x:auto; } #chart svg { max-width:100%; height:auto; display:block; margin:0 auto; }
+.note { color:var(--ink2); font-size:13px; } .how { margin-top:10px; padding:10px 14px; background:var(--page); border:1px solid var(--border); border-radius:8px; } .how p { margin:3px 0; }
+table.units { border-collapse:collapse; font-size:12.5px; width:100%; direction:rtl; } table.units th, table.units td { border-bottom:1px solid var(--grid); padding:2px 8px; text-align:right; font-variant-numeric:tabular-nums; } table.units tr.mis td { background:#fbe9e3; } table.units tr.ex td { color:var(--muted); }
+details summary { cursor:pointer; color:var(--a); }
+</style>
+</head>
+<body>
+<main>
+  <h1>שמות רבה — האם פרופיל הקלאסטרים תומך בחלוקה לשני חלקים?</h1>
+  <p class="sub">לכל יחידה מחשבים לאיזה חלק (א: פרשות 1 עד 14, ב: פרשות 15 עד 52) פרופיל הקלאסטרים שלה דומה יותר, ובודקים אם זה מתיישב עם החלוקה המקובלת. הפרשה/הדרשה/הבלוק לא נכללת בפרופיל החלק שאליו היא מושווית.</p>
+
+  <div class="card"><div class="row">
+    <label>יחידות <select id="unit"><option value="par">פרשות שמות רבה (52)</option><option value="hom">דרשות שמות רבה (40)</option><option value="eq">חלוקה לחלקים שווים</option></select></label>
+    <label id="lblN">מספר חלקים N <input type="number" id="N" min="4" max="200" step="1" value="20"></label>
+    <label>גודל מינימלי ליחידה (פסקאות) <input type="number" id="minN" min="1" max="200" step="1" value="1"></label>
+    <label>מדד הבדיקה <select id="stat"><option value="bal">דיוק מאוזן (לפי יחידות)</option><option value="acc">דיוק רגיל (לפי יחידות)</option><option value="accW">דיוק לפי אורך (פסקאות)</option></select></label>
+    <label>מספר ערבובים <select id="B"><option>1000</option><option selected>2000</option><option>5000</option></select></label>
+  </div></div>
+
+  <div class="card" id="summary"></div>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="card">
+    <div class="row" style="margin-bottom:8px">
+      <label id="lblW">רוחב היחידות בסרטים <select id="wm"><option value="real">אורך אמיתי (פסקאות)</option><option value="equal">רוחב שווה</option></select></label>
+      <span style="flex:1"></span>
+      <button class="exp" id="expPng">ייצוא לפוסטר (PNG, אנגלית)</button>
+      <button class="exp" id="expSvg">ייצוא לפוסטר (SVG, אנגלית)</button>
+      <button id="expCsv">טבלה (CSV)</button>
+    </div>
+    <div id="chart"></div>
+    <div class="how" id="how"></div>
+  </div>
+  <div class="card"><details><summary>טבלת היחידות</summary><div id="tbl" style="margin-top:8px"></div></details></div>
+  <div class="note">חישוב: Jensen–Shannon בבסיס 2 בין פרופיל היחידה (חלק הפסקאות בכל אחד מ-15 הקלאסטרים) לפרופיל כל חלק; ערבוב התוויות: תמורות של תוויות החלק על היחידות באותו מספר יחידות בכל חלק (הרנדומיזציה קבועה, seed קבוע). תיאורי בלבד.</div>
+</main>
+
+<script>
+const D = {"labels":"111a111acee111331ee3e21178032cc231e3313832b2b132c1329c2cc222eccee3235111132888cb8813e809cc382d1ece2321128ecb3cc21212cc1131121811c1ecc123313e3212e2ec322122221e2ce3ce821221282721c19eceaccccceccc2ececccbce1cceeccee1c1ce21cc132e2c1ceccc8ca13ecec1211cce12211c112c1ccc1281cc11cec1cc73833552872cc28821111e2111111ecc2231eeec1133e1331e81c2cc21222c22ecc18cecceece311211c1ecc32117cee222e1231ee2ec81c2ccecc1a211313212c31ceee1e3338a3b7732e22ce232c2c3313e13a1ec22e32e18ee13213e2ececa2eee1139238e1cc331c3233eceee1ee1eee288222e222ece12c22ea11cc13c5e22ad3227ee3e2ee3b3eec2e1ece1ee3e2533311c2132311333c322a3e2332ececccc1e2e22333e3e2eab22532bb2c25772eeeee2e5ea3772e2b3eece3b371e2ee22ee2a213352cba522ee3e33c312235ee37e223e5eee32321cc2112e2ebccc233c2e32e2eecee2c21e2331123ee2ac21a2c5c112cceee3332833e2eeecee772e33321ccccc3cc3331a33e1e1333313312c111cc18caea31322111c23ec7e12e1c311211ec1ceec2cb2c1cc2122333c31ccec13142c2ccc21c13ace132283eccee31cce3e31cee82c213ee83ce11e1212c3217ec132e323e22e32c2e338238222211111a211bc22e25e1e2e22c51c1ee24e22e22e3ae3eeee22e333222eee121e328eeeee1cc1c1ac1ccec111ce111ee1e11cc111aae2cae2e3122c121ccc127211c38ec2e2ecee2ceeeeeee22e3822ac2e2e22e32a2311223321ea22ea227822222ce3ce3cc2c331ccee12222c2ea23e3221c2233332a22b32332ceeee2e2c3c3e9ceeeac2cee2ce222e22221a211c2eecccac2ec22aee532ecc3ec2e2cac2eeacee23223e222e2a2ee2ee3251ca12aa27a32e822ce383accc1eaeeea3eeee2eccce1eacccceee333c2cc2cc22ccc2c2ce2122cce2c81822ee2228b822311c3a23231c8e53ae223ce22a22e3e123cc11cccccc1eeee18e25e1c2e211222cc2ee1cb2231eeac8ceeec222c17821112ccee232e211c1ce11cce82ee122ccc811724e11211c1ce22acc11cc2cc32ce8c42cc1c1c11788ae881ac8ccccc211211118cccc1c323ccceccceccccccccec1c2cce11c11cc7c2c3ccc8ccc2822cec1cce3ec2ee8cec11411ccc3ccc12cc2ec21ecea32cc12ece2e3ce3e2eeeeececc3eac8ce8ce888a2a7181aace2caccee2ba2ee238cea17e1eec113eee33182e2c123171c22e22212171832c8331131c113ac2481112e131e121282232cc21111e34a183e7","rows":[{"p":1,"s":1,"e":143,"part":"a","hom":1},{"p":2,"s":144,"e":182,"part":"a","hom":2},{"p":3,"s":183,"e":248,"part":"a","hom":2},{"p":4,"s":249,"e":261,"part":"a","hom":3},{"p":5,"s":262,"e":333,"part":"a","hom":3},{"p":6,"s":334,"e":355,"part":"a","hom":4},{"p":7,"s":356,"e":367,"part":"a","hom":4},{"p":8,"s":368,"e":386,"part":"a","hom":4},{"p":9,"s":387,"e":425,"part":"a","hom":5},{"p":10,"s":426,"e":444,"part":"a","hom":5},{"p":11,"s":445,"e":463,"part":"a","hom":6},{"p":12,"s":464,"e":486,"part":"a","hom":6},{"p":13,"s":487,"e":503,"part":"a","hom":7},{"p":14,"s":504,"e":516,"part":"a","hom":7},{"p":15,"s":517,"e":668,"part":"b","hom":8},{"p":16,"s":669,"e":693,"part":"b","hom":9},{"p":17,"s":694,"e":709,"part":"b","hom":9},{"p":18,"s":710,"e":752,"part":"b","hom":10},{"p":19,"s":753,"e":791,"part":"b","hom":11},{"p":20,"s":792,"e":859,"part":"b","hom":12},{"p":21,"s":860,"e":908,"part":"b","hom":13},{"p":22,"s":909,"e":923,"part":"b","hom":13},{"p":23,"s":924,"e":972,"part":"b","hom":14},{"p":24,"s":973,"e":996,"part":"b","hom":15},{"p":25,"s":997,"e":1052,"part":"b","hom":16},{"p":26,"s":1053,"e":1065,"part":"b","hom":17},{"p":27,"s":1066,"e":1096,"part":"b","hom":18},{"p":28,"s":1097,"e":1115,"part":"b","hom":18},{"p":29,"s":1116,"e":1143,"part":"b","hom":19},{"p":30,"s":1144,"e":1250,"part":"b","hom":20},{"p":31,"s":1251,"e":1339,"part":"b","hom":21},{"p":32,"s":1340,"e":1370,"part":"b","hom":22},{"p":33,"s":1371,"e":1404,"part":"b","hom":23},{"p":34,"s":1405,"e":1415,"part":"b","hom":23},{"p":35,"s":1416,"e":1437,"part":"b","hom":24},{"p":36,"s":1438,"e":1455,"part":"b","hom":25},{"p":37,"s":1456,"e":1469,"part":"b","hom":26},{"p":38,"s":1470,"e":1501,"part":"b","hom":27},{"p":39,"s":1502,"e":1502,"part":"b","hom":28},{"p":40,"s":1503,"e":1526,"part":"b","hom":29},{"p":41,"s":1527,"e":1569,"part":"b","hom":30},{"p":42,"s":1570,"e":1612,"part":"b","hom":31},{"p":43,"s":1613,"e":1653,"part":"b","hom":32},{"p":44,"s":1654,"e":1683,"part":"b","hom":33},{"p":45,"s":1684,"e":1713,"part":"b","hom":34},{"p":46,"s":1714,"e":1744,"part":"b","hom":35},{"p":47,"s":1745,"e":1776,"part":"b","hom":36},{"p":48,"s":1777,"e":1798,"part":"b","hom":37},{"p":49,"s":1799,"e":1804,"part":"b","hom":37},{"p":50,"s":1805,"e":1820,"part":"b","hom":38},{"p":51,"s":1821,"e":1853,"part":"b","hom":39},{"p":52,"s":1854,"e":1882,"part":"b","hom":40}],"partA_end":516};
+const NCH = D.labels.length, NC = 15, AEND = D.partA_end;
+const lab = Array.from(D.labels, ch => parseInt(ch, 16));
+const P = Array.from({length: NC}, () => new Int32Array(NCH + 1));
+for (let i = 0; i < NCH; i++) for (let k = 0; k < NC; k++) P[k][i + 1] = P[k][i] + (lab[i] === k ? 1 : 0);
+const counts = (a, b) => Array.from({length: NC}, (_, k) => P[k][b] - P[k][a - 1]);
+const $ = id => document.getElementById(id);
+const COL = {a: '#2a78d6', b: '#eb6834'};
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const f3 = x => Number.isFinite(x) ? x.toFixed(3) : '—', pc = x => Number.isFinite(x) ? Math.round(x * 100) + '%' : '—', pc1 = x => Number.isFinite(x) ? (x * 100).toFixed(1) + '%' : '—';
+
+/* ---------- state ---------- */
+const st = {unit: 'par', N: 20, minN: 1, stat: 'bal', B: 2000, view: 'strips', wm: 'real'};
+(function readHash() { const h = location.hash.replace(/^#/, ''); if (!h) return; h.split('&').forEach(kv => { const [k, v] = kv.split('='); if (k in st) st[k] = (typeof st[k] === 'number') ? +v : v; }); })();
+
+/* ---------- units ---------- */
+function splitEven(a, b, n) { const len = b - a + 1, out = []; for (let i = 0; i < n; i++) { const s = a + Math.round(i * len / n), e = a + Math.round((i + 1) * len / n) - 1; if (e >= s) out.push([s, e]); } return out; }
+function buildUnits() {
+  let U = [];
+  if (st.unit === 'par') U = D.rows.map(r => ({label: String(r.p), he: 'פרשה ' + r.p, en: 'Parashah ' + r.p, s: r.s, e: r.e, part: r.part}));
+  else if (st.unit === 'hom') {
+    const m = new Map(); D.rows.forEach(r => { if (!m.has(r.hom)) m.set(r.hom, {label: String(r.hom), he: 'דרשה ' + r.hom, en: 'Homily ' + r.hom, s: r.s, e: r.e, part: r.part}); else m.get(r.hom).e = r.e; });
+    U = [...m.values()];
+  } else U = splitEven(1, NCH, Math.max(4, st.N | 0)).map((u, i) => {
+    const nA = Math.max(0, Math.min(u[1], AEND) - u[0] + 1), n = u[1] - u[0] + 1;
+    return {label: String(i + 1), he: 'בלוק ' + (i + 1), en: 'Block ' + (i + 1), s: u[0], e: u[1], part: nA * 2 >= n ? 'a' : 'b', straddle: nA > 0 && nA < n};
+  });
+  U.forEach(u => { u.n = u.e - u.s + 1; u.c = counts(u.s, u.e); });
+  return U;
+}
+
+/* ---------- statistics ---------- */
+function jsdRef(c, nC, R, nR, sub) {
+  if (!nC || nR <= 0) return NaN; let d = 0;
+  for (let k = 0; k < NC; k++) { const p = c[k] / nC, r = (R[k] - (sub ? sub[k] : 0)) / nR, m = (p + r) / 2; if (p > 0) d += 0.5 * p * Math.log2(p / m); if (r > 0) d += 0.5 * r * Math.log2(r / m); }
+  return d;
+}
+function evaluate(U, parts, minN, detail) {
+  const RA = new Float64Array(NC), RB = new Float64Array(NC); let nA = 0, nB = 0;
+  U.forEach((u, i) => { const R = parts[i] === 'a' ? RA : RB; for (let k = 0; k < NC; k++) R[k] += u.c[k]; if (parts[i] === 'a') nA += u.n; else nB += u.n; });
+  const cm = {aa: 0, ab: 0, ba: 0, bb: 0}, w = {aa: 0, ab: 0, ba: 0, bb: 0}, det = detail ? [] : null;
+  U.forEach((u, i) => {
+    const own = parts[i], scored = u.n >= minN;
+    const jA = jsdRef(u.c, u.n, RA, nA - (own === 'a' ? u.n : 0), own === 'a' ? u.c : null);
+    const jB = jsdRef(u.c, u.n, RB, nB - (own === 'b' ? u.n : 0), own === 'b' ? u.c : null);
+    const near = jA < jB ? 'a' : 'b';
+    if (scored) { const key = own + near; cm[key]++; w[key] += u.n; }
+    if (det) det.push({jA, jB, near, margin: jB - jA, scored, mismatch: scored && near !== own});
+  });
+  return {cm, w, det};
+}
+function statOf(res, key) {
+  const {cm, w} = res;
+  if (key === 'accW') return (w.aa + w.bb) / (w.aa + w.ab + w.ba + w.bb);
+  if (key === 'acc') return (cm.aa + cm.bb) / (cm.aa + cm.ab + cm.ba + cm.bb);
+  const ra = (cm.aa + cm.ab) ? cm.aa / (cm.aa + cm.ab) : NaN, rb = (cm.ba + cm.bb) ? cm.bb / (cm.ba + cm.bb) : NaN;
+  return Number.isNaN(ra) ? rb : Number.isNaN(rb) ? ra : (ra + rb) / 2;
+}
+function mulberry(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const quant = (arr, q) => arr[Math.min(arr.length - 1, Math.max(0, Math.floor(q * arr.length)))];
+function computeModel() {
+  const U = buildUnits(), parts = U.map(u => u.part), obsRes = evaluate(U, parts, st.minN, true);
+  U.forEach((u, i) => Object.assign(u, obsRes.det[i]));
+  const obs = statOf(obsRes, st.stat), rng = mulberry(20261201), vals = new Float64Array(st.B), sh = parts.slice();
+  for (let b = 0; b < st.B; b++) {
+    for (let i = sh.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = sh[i]; sh[i] = sh[j]; sh[j] = t; }
+    vals[b] = statOf(evaluate(U, sh, st.minN, false), st.stat);
+  }
+  const sorted = Float64Array.from(vals).filter(v => !Number.isNaN(v)).sort(), nOk = sorted.length;
+  let ge = 0; for (const v of sorted) if (v >= obs - 1e-12) ge++;
+  const mean = sorted.reduce((a, b) => a + b, 0) / nOk;
+  const scoredU = U.filter(u => u.scored), mis = scoredU.filter(u => u.mismatch);
+  const nTot = scoredU.reduce((a, u) => a + u.n, 0), nMis = mis.reduce((a, u) => a + u.n, 0);
+  const unitDesc = {par: ['52 parashot', '52 פרשות'], hom: ['40 homilies', '40 דרשות'], eq: [`${U.length} equal blocks`, `${U.length} בלוקים שווים`]}[st.unit];
+  return {U, scoredU, mis, cm: obsRes.cm, w: obsRes.w, obs, mean, lo: quant(sorted, .025), hi: quant(sorted, .975), p: (1 + ge) / (nOk + 1), vals: sorted, nTot, nMis, unitDesc,
+    rec: {a: obsRes.cm.aa / (obsRes.cm.aa + obsRes.cm.ab), b: obsRes.cm.bb / (obsRes.cm.ba + obsRes.cm.bb)},
+    accU: (obsRes.cm.aa + obsRes.cm.bb) / scoredU.length, accW: statOf(obsRes, 'accW'), bal: statOf(obsRes, 'bal')};
+}
+
+/* ---------- texts (he for the page, en for the poster export) ---------- */
+const TX = {
+  he: {laneOff: 'החלוקה המקובלת', laneProf: 'הקרוב ביותר לפי הפרופיל', A: 'חלק א', B: 'חלק ב', pale: 'כמעט שווה מרחק (הפרש קטן מ-0.01)', mis: 'מנוגד לחלוקה המקובלת', excl: 'לא נבדק (קצר מדי)', real: 'אורך אמיתי (פסקאות)', equal: 'רוחב שווה',
+    stat: {bal: 'דיוק מאוזן', acc: 'דיוק רגיל', accW: 'דיוק לפי אורך'}, obs: 'נמדד', rand: 'ממוצע ערבוב', ycount: 'מספר ערבובים אקראיים', closerA: 'פרופיל קרוב יותר לחלק א', closerB: 'פרופיל קרוב יותר לחלק ב',
+    xA: 'מרחק מפרופיל חלק א (שורש ה-JS)', yB: 'מרחק מפרופיל חלק ב (שורש ה-JS)', paras: 'פסקאות', units: 'יחידות', offA: 'חלק א (המקובל)', offB: 'חלק ב (המקובל)', diag: 'קרוב יותר לחלק א מעל האלכסון', diag2: 'קרוב יותר לחלק ב מתחת לאלכסון', size: 'גודל הנקודה = אורך', ring: 'עיגול שחור = בצד "הלא נכון"'},
+  en: {laneOff: 'Traditional division', laneProf: 'Closest by cluster profile', A: 'Part A', B: 'Part B', pale: 'nearly equidistant (difference < 0.01)', mis: 'disagrees with the traditional division', excl: 'not scored (too short)', real: 'Real length (paragraphs)', equal: 'Equal width',
+    stat: {bal: 'Balanced accuracy', acc: 'Accuracy', accW: 'Length-weighted accuracy'}, obs: 'Observed', rand: 'Random mean', ycount: 'Random reshufflings', closerA: 'profile closer to Part A', closerB: 'profile closer to Part B',
+    xA: 'Distance from Part A profile (square root of JS divergence)', yB: 'Distance from Part B profile (square root of JS divergence)', paras: 'paragraphs', units: 'units', offA: 'Part A (traditional)', offB: 'Part B (traditional)', diag: 'above the diagonal: closer to Part A', diag2: 'below the diagonal: closer to Part B', size: 'dot size = length', ring: 'black ring = on the “wrong” side'}
+};
+const bidi = s => s;   // placeholder (labels are short; the SVGs are laid out left-to-right)
+
+/* ---------- charts: each returns {w, h, body} in a 1400-wide coordinate system ---------- */
+function drawStrips(M, L) {
+  const T = TX[L], W = 1400, ML = 190, MR = 30, pw = W - ML - MR, U = M.U, n = U.length, gap = 1.5;
+  const tot = U.reduce((a, u) => a + u.n, 0), equal = st.wm === 'equal' || st.unit === 'eq';
+  const avail = pw - gap * (n - 1); let x = ML, s = '', idxA = -1; const pos = [];
+  U.forEach((u, i) => { const wd = equal ? avail / n : avail * u.n / tot; pos.push([x, wd]); x += wd + gap; if (u.part === 'a') idxA = i; });
+  const y1 = 56, y2 = 130, hh = 56;
+  s += `<text x="${ML - 14}" y="${y1 + hh / 2 + 5}" text-anchor="end" font-size="16" font-weight="600" fill="#0b0b0b">${esc(T.laneOff)}</text>`;
+  s += `<text x="${ML - 14}" y="${y2 + hh / 2 + 5}" text-anchor="end" font-size="16" font-weight="600" fill="#0b0b0b">${esc(T.laneProf)}</text>`;
+  U.forEach((u, i) => {
+    const [px, wd] = pos[i], tip = `${L === 'he' ? u.he : u.en} · ${u.n} ${T.paras} · JS→A ${f3(u.jA)} · JS→B ${f3(u.jB)}`;
+    s += `<rect x="${px.toFixed(1)}" y="${y1}" width="${wd.toFixed(1)}" height="${hh}" rx="2" fill="${COL[u.part]}"><title>${esc(tip)}</title></rect>`;
+    const fill = u.scored ? COL[u.near] : '#c3c2b7', op = u.scored && Math.abs(u.margin) < 0.01 ? 0.4 : 1;
+    s += `<rect x="${px.toFixed(1)}" y="${y2}" width="${wd.toFixed(1)}" height="${hh}" rx="2" fill="${fill}" fill-opacity="${op}" ${u.mismatch ? 'stroke="#0b0b0b" stroke-width="3"' : ''}><title>${esc(tip)}</title></rect>`;
+    if (wd >= 15 && (st.unit !== 'eq' || n <= 40)) s += `<text x="${(px + wd / 2).toFixed(1)}" y="${y2 + hh + 24}" text-anchor="middle" font-size="${wd >= 22 ? 13 : 10}" fill="#52514e">${esc(u.label)}</text>`;
+  });
+  if (idxA >= 0 && idxA < n - 1) { const bx = pos[idxA][0] + pos[idxA][1] + gap / 2; s += `<line x1="${bx.toFixed(1)}" x2="${bx.toFixed(1)}" y1="30" y2="${y2 + hh + 8}" stroke="#0b0b0b" stroke-width="2" stroke-dasharray="6 5"/>`;
+    s += `<text x="${(ML + bx) / 2}" y="24" text-anchor="middle" font-size="17" font-weight="700" fill="${COL.a}">${esc(T.A)}</text><text x="${(bx + W - MR) / 2}" y="24" text-anchor="middle" font-size="17" font-weight="700" fill="${COL.b}">${esc(T.B)}</text>`; }
+  const ly = y2 + hh + 62; let lx = ML;
+  const item = (svgShape, text) => { s += svgShape(lx, ly) + `<text x="${lx + 26}" y="${ly + 4}" font-size="15" fill="#0b0b0b">${esc(text)}</text>`; lx += 26 + text.length * 8.2 + 30; };
+  item((x, y) => `<rect x="${x}" y="${y - 10}" width="18" height="18" rx="3" fill="${COL.a}"/>`, T.A); item((x, y) => `<rect x="${x}" y="${y - 10}" width="18" height="18" rx="3" fill="${COL.b}"/>`, T.B);
+  item((x, y) => `<rect x="${x}" y="${y - 10}" width="18" height="18" rx="3" fill="${COL.a}" opacity=".4"/>`, T.pale); item((x, y) => `<rect x="${x}" y="${y - 10}" width="18" height="18" rx="3" fill="#fff" stroke="#0b0b0b" stroke-width="3"/>`, T.mis);
+  if (U.some(u => !u.scored)) item((x, y) => `<rect x="${x}" y="${y - 10}" width="18" height="18" rx="3" fill="#c3c2b7"/>`, T.excl);
+  s += `<text x="${ML + pw / 2}" y="${ly + 40}" text-anchor="middle" font-size="14" fill="#6b6a66">${esc(equal ? T.equal : T.real)}</text>`;
+  return {w: W, h: ly + 56, body: s};
+}
+function drawNull(M, L) {
+  const T = TX[L], W = 1400, H = 440, ml = 90, mr = 40, mt = 50, mb = 90, pw = W - ml - mr, ph = H - mt - mb, vals = M.vals;
+  const lo0 = Math.min(vals[0], M.obs), hi0 = Math.max(vals[vals.length - 1], M.obs), pad = (hi0 - lo0) * 0.04 + 0.005, a = Math.max(0, lo0 - pad), b = Math.min(1, hi0 + pad), nb = 30, bins = new Array(nb).fill(0);
+  vals.forEach(v => { bins[Math.min(nb - 1, Math.floor((v - a) / (b - a) * nb))]++; });
+  const rawMax = Math.max(...bins) * 1.05, mag = Math.pow(10, Math.floor(Math.log10(rawMax / 4))), step = [1, 2, 5, 10].map(f => f * mag).find(v => v * 4 >= rawMax), cmax = step * 4, x = v => ml + (v - a) / (b - a) * pw, y = c => mt + ph - c / cmax * ph; let s = '';
+  for (let k = 0; k <= 4; k++) { const c = cmax * k / 4, yy = y(c); s += `<line x1="${ml}" x2="${W - mr}" y1="${yy}" y2="${yy}" stroke="#e1e0d9"/><text x="${ml - 10}" y="${yy + 5}" text-anchor="end" font-size="14" fill="#6b6a66">${Math.round(c)}</text>`; }
+  bins.forEach((c, i) => { const x0 = x(a + i * (b - a) / nb), x1 = x(a + (i + 1) * (b - a) / nb), mid = a + (i + 0.5) * (b - a) / nb;
+    s += `<rect x="${x0 + 1}" y="${y(c)}" width="${x1 - x0 - 2}" height="${mt + ph - y(c)}" rx="2" fill="${mid >= M.obs ? '#e8b4a8' : '#b8b6ae'}"/>`; });
+  const ticks = 6; for (let k = 0; k <= ticks; k++) { const v = a + (b - a) * k / ticks; s += `<text x="${x(v)}" y="${mt + ph + 26}" text-anchor="middle" font-size="15" fill="#52514e">${Math.round(v * 100)}%</text>`; }
+  s += `<line x1="${x(M.mean)}" x2="${x(M.mean)}" y1="${mt - 6}" y2="${mt + ph}" stroke="#52514e" stroke-width="2.5" stroke-dasharray="7 5"/>`;
+  s += `<line x1="${x(M.obs)}" x2="${x(M.obs)}" y1="${mt - 22}" y2="${mt + ph}" stroke="${'#c0392b'}" stroke-width="4"/>`;
+  const obsRight = x(M.obs) > W / 2;
+  s += `<text x="${x(M.obs) + (obsRight ? -10 : 10)}" y="${mt - 8}" text-anchor="${obsRight ? 'end' : 'start'}" font-size="18" font-weight="700" fill="#c0392b">${esc(T.obs)}: ${pc1(M.obs)}</text>`;
+  s += `<text x="${x(M.mean) + (obsRight ? 10 : -10)}" y="${mt + 22}" text-anchor="${obsRight ? 'start' : 'end'}" font-size="16" fill="#52514e">${esc(T.rand)}: ${pc1(M.mean)}</text>`;
+  s += `<text x="${ml + pw / 2}" y="${H - 22}" text-anchor="middle" font-size="16" fill="#0b0b0b">${esc(T.stat[st.stat])}</text>`;
+  s += `<text transform="translate(26 ${mt + ph / 2}) rotate(-90)" text-anchor="middle" font-size="16" fill="#0b0b0b">${esc(T.ycount)}</text>`;
+  s += `<text x="${W - mr}" y="${mt + 24}" text-anchor="end" font-size="17" font-weight="600" fill="#0b0b0b">p = ${M.p < 0.001 ? '<0.001' : M.p.toFixed(3)}</text>`;
+  return {w: W, h: H, body: s};
+}
+function drawMosaic(M, L) {
+  const T = TX[L], W = 1400, H = 470, x0 = 230, plotW = 960, y0 = 90, plotH = 300, gap = 14, w = M.w;
+  const colA = w.aa + w.ab, colB = w.ba + w.bb, tot = colA + colB, avail = plotW - gap; let s = '';
+  s += `<defs><pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#ffffff" stroke-opacity="0.55" stroke-width="3.5"/></pattern></defs>`;
+  const cols = [{key: 'a', wd: avail * colA / tot, x: x0, cells: [['aa', 'a'], ['ab', 'b']], units: M.cm.aa + M.cm.ab, name: T.offA}, {key: 'b', wd: avail * colB / tot, x: x0 + avail * colA / tot + gap, cells: [['ba', 'a'], ['bb', 'b']], units: M.cm.ba + M.cm.bb, name: T.offB}];
+  cols.forEach(c => { const colTot = c.key === 'a' ? colA : colB; let yy = y0;
+    s += `<text x="${c.x + c.wd / 2}" y="${y0 - 40}" text-anchor="middle" font-size="18" font-weight="700" fill="${COL[c.key]}">${esc(c.name)}</text><text x="${c.x + c.wd / 2}" y="${y0 - 16}" text-anchor="middle" font-size="14" fill="#52514e">${c.units} ${esc(T.units)} · ${colTot} ${esc(T.paras)}</text>`;
+    c.cells.forEach(([k, assigned]) => { const v = w[k], hh = colTot ? plotH * v / colTot : 0, bad = k === 'ab' || k === 'ba', fill = COL[assigned], txt = assigned === 'a' ? '#ffffff' : '#0b0b0b';
+      if (hh > 0) { s += `<rect x="${c.x}" y="${yy}" width="${c.wd}" height="${hh}" fill="${fill}" stroke="#fcfcfb" stroke-width="3"/>`; if (bad) s += `<rect x="${c.x}" y="${yy}" width="${c.wd}" height="${hh}" fill="url(#hatch)"/>`;
+        if (hh > 34 && c.wd > 120) s += `<text x="${c.x + c.wd / 2}" y="${yy + hh / 2 - 2}" text-anchor="middle" font-size="22" font-weight="700" fill="${txt}">${Math.round(100 * v / colTot)}%</text><text x="${c.x + c.wd / 2}" y="${yy + hh / 2 + 21}" text-anchor="middle" font-size="14" fill="${txt}">${v} ${esc(T.paras)} · ${M.cm[k]} ${esc(T.units)}</text>`; }
+      yy += hh; }); });
+  s += `<rect x="${x0}" y="${y0 + plotH + 34}" width="20" height="20" rx="3" fill="${COL.a}"/><text x="${x0 + 30}" y="${y0 + plotH + 50}" font-size="16" fill="#0b0b0b">${esc(T.closerA)}</text>`;
+  s += `<rect x="${x0 + 330}" y="${y0 + plotH + 34}" width="20" height="20" rx="3" fill="${COL.b}"/><text x="${x0 + 360}" y="${y0 + plotH + 50}" font-size="16" fill="#0b0b0b">${esc(T.closerB)}</text>`;
+  s += `<rect x="${x0 + 660}" y="${y0 + plotH + 34}" width="20" height="20" rx="3" fill="#8a8a8a"/><rect x="${x0 + 660}" y="${y0 + plotH + 34}" width="20" height="20" rx="3" fill="url(#hatch)"/><text x="${x0 + 690}" y="${y0 + plotH + 50}" font-size="16" fill="#0b0b0b">${esc(T.mis)}</text>`;
+  return {w: W, h: H, body: s};
+}
+function drawScatter(M, L) {
+  const T = TX[L], W = 1400, H = 600, x0 = 130, y0 = 30, S = 500, pts = M.scoredU.filter(u => Number.isFinite(u.jA) && Number.isFinite(u.jB));
+  const dist = v => Math.sqrt(Math.max(0, v)), vmax = Math.max(0.2, Math.ceil(Math.max(...pts.map(u => Math.max(dist(u.jA), dist(u.jB)))) * 10) / 10), X = v => x0 + v / vmax * S, Y = v => y0 + S - v / vmax * S, maxN = Math.max(...pts.map(u => u.n)); let s = '';
+  const step = 0.1;
+  for (let v = 0; v <= vmax + 1e-9; v += step) s += `<line x1="${x0}" x2="${x0 + S}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e1e0d9"/><line x1="${X(v)}" x2="${X(v)}" y1="${y0}" y2="${y0 + S}" stroke="#e1e0d9"/><text x="${x0 - 8}" y="${Y(v) + 5}" text-anchor="end" font-size="13" fill="#6b6a66">${v.toFixed(2)}</text><text x="${X(v)}" y="${y0 + S + 22}" text-anchor="middle" font-size="13" fill="#6b6a66">${v.toFixed(2)}</text>`;
+  s += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(vmax)}" y2="${Y(vmax)}" stroke="#0b0b0b" stroke-width="2" stroke-dasharray="7 5"/>`;
+  const far = [...pts].sort((a, b) => Math.hypot(b.jA, b.jB) - Math.hypot(a.jA, a.jB)).slice(0, 4), big = [...pts].sort((a, b) => b.n - a.n).slice(0, 4);
+  [...pts].sort((a, b) => b.n - a.n).forEach(u => { const r = 4 + 15 * Math.sqrt(u.n / maxN);
+    s += `<circle cx="${X(dist(u.jA))}" cy="${Y(dist(u.jB))}" r="${r.toFixed(1)}" fill="${COL[u.part]}" fill-opacity="0.72" ${u.mismatch ? 'stroke="#0b0b0b" stroke-width="2.5"' : 'stroke="#fff" stroke-width="1"'}><title>${esc((L === 'he' ? u.he : u.en) + ' · ' + u.n + ' ' + T.paras + ' · JS→A ' + f3(u.jA) + ' · JS→B ' + f3(u.jB))}</title></circle>`;
+    if (big.includes(u) || far.includes(u)) s += `<text x="${X(dist(u.jA))}" y="${Y(dist(u.jB)) - r - 4}" text-anchor="middle" font-size="12" fill="#0b0b0b">${esc(u.label)}</text>`; });
+  s += `<text x="${x0 + S / 2}" y="${H - 26}" text-anchor="middle" font-size="16" fill="#0b0b0b">${esc(T.xA)}</text><text transform="translate(28 ${y0 + S / 2}) rotate(-90)" text-anchor="middle" font-size="16" fill="#0b0b0b">${esc(T.yB)}</text>`;
+  const lx = 760; let ly = 80;
+  const row = (shape, text) => { s += shape(lx, ly) + `<text x="${lx + 34}" y="${ly + 5}" font-size="16" fill="#0b0b0b">${esc(text)}</text>`; ly += 38; };
+  row((x, y) => `<circle cx="${x + 10}" cy="${y}" r="9" fill="${COL.a}" fill-opacity=".72"/>`, T.offA); row((x, y) => `<circle cx="${x + 10}" cy="${y}" r="9" fill="${COL.b}" fill-opacity=".72"/>`, T.offB);
+  row((x, y) => `<circle cx="${x + 10}" cy="${y}" r="9" fill="#fff" stroke="#0b0b0b" stroke-width="2.5"/>`, T.ring);
+  row((x, y) => `<line x1="${x}" x2="${x + 22}" y1="${y + 6}" y2="${y - 6}" stroke="#0b0b0b" stroke-width="2" stroke-dasharray="5 4"/>`, 'y = x');
+  s += `<text x="${lx}" y="${ly + 14}" font-size="15" fill="#52514e">${esc(T.diag2)}</text><text x="${lx}" y="${ly + 38}" font-size="15" fill="#52514e">${esc(T.diag)}</text><text x="${lx}" y="${ly + 62}" font-size="15" fill="#52514e">${esc(T.size)}</text>`;
+  return {w: W, h: H, body: s};
+}
+const VIEWS = {strips: ['שני סרטים', drawStrips], null: ['התפלגות הערבוב', drawNull], mosaic: ['פסיפס בלבול (לפי אורך)', drawMosaic], scatter: ['פיזור', drawScatter]};
+
+/* ---------- explanations ---------- */
+function verdict(M, L) {
+  const he = M.p >= 0.05 ? 'פרופיל הקלאסטרים אינו משחזר את החלוקה המקובלת: התוצאה אינה טובה מהצפוי כשמקצים את החלקים באקראי.' : 'פרופיל הקלאסטרים משחזר את החלוקה המקובלת טוב מהצפוי באקראי.';
+  const en = M.p >= 0.05 ? 'The cluster profile does not recover the traditional division: the result is no better than assigning units to the parts at random.' : 'The cluster profile recovers the traditional division better than random assignment.';
+  return L === 'he' ? he : en;
+}
+function explain(view, M, L) {
+  const T = TX[L], k = M.mis.length, m = M.scoredU.length, pcw = Math.round(100 * M.nMis / M.nTot), ud = L === 'he' ? M.unitDesc[1] : M.unitDesc[0];
+  const excl = M.U.length - m, exNote = excl ? (L === 'he' ? ` ${excl} יחידות קצרות מ-${st.minN} פסקאות לא נבדקו.` : ` ${excl} units shorter than ${st.minN} paragraphs are not scored.`) : '';
+  const pTxt = M.p < 0.001 ? '<0.001' : M.p.toFixed(3), sName = T.stat[st.stat];
+  const cut = L === 'he' ? 'שמות רבה נחתך ל' : 'Shemot Rabbah is cut into ';
+  const common = L === 'he' ? 'פרופיל יחידה = חלק הפסקאות שלה בכל אחד מ-15 הקלאסטרים; מרחק = Jensen–Shannon בבסיס 2; פסקאות היחידה עצמה אינן נכללות בפרופיל החלק שלה.' : 'A unit’s profile is the share of its paragraphs in each of the 15 clusters; distance is Jensen–Shannon divergence (base 2); the unit’s own paragraphs are removed from the profile of its own part.';
+  let how, means;
+  if (view === 'strips') {
+    how = L === 'he' ? `${cut}${ud}, כל אחת באורכה האמיתי. הסרט העליון: החלוקה המקובלת לחלק א (פרשות 1 עד 14) ולחלק ב. הסרט התחתון: החלק שפרופיל הקלאסטרים של היחידה דומה לו יותר. ${common} בהיר = כמעט שווה מרחק (הפרש קטן מ-0.01); מסומן בשחור = מנוגד לחלוקה המקובלת.${exNote}` : `${cut}${ud}, each drawn at its ${st.wm === 'real' && st.unit !== 'eq' ? 'real length (paragraphs)' : 'equal width'}. Top lane: the traditional division into Part A (parashot 1–14) and Part B. Bottom lane: the part whose cluster profile the unit resembles more. ${common} Pale = nearly equidistant (difference < 0.01); black outline = disagrees with the traditional division.${exNote}`;
+    means = L === 'he' ? `${k} מתוך ${m} יחידות (${pcw}% מהפסקאות) דומות יותר לחלק האחר מאשר לחלק שלהן. ${verdict(M, L)}` : `${k} of ${m} units (${pcw}% of the paragraphs) resemble the other part more than their own. ${verdict(M, L)}`;
+  } else if (view === 'null') {
+    how = L === 'he' ? `כדי לבדוק אם "החלק הקרוב" משחזר את החלוקה המקובלת, ${sName} של ההקצאה שנמדדה (${pc1(M.obs)}) מושווה ל-${st.B} ערבובים אקראיים של תוויות החלק על היחידות (אותו מספר יחידות בכל חלק). ${common}${exNote}` : `To test whether “closest part” recovers the traditional division, the ${sName.toLowerCase()} of the observed assignment (${pc1(M.obs)}) is compared with ${st.B} random reshufflings of the Part A/B labels over the units (same number of units in each part). ${common}${exNote}`;
+    means = L === 'he' ? `נמדד ${pc1(M.obs)} מול ממוצע ערבוב ${pc1(M.mean)} (95% מהערבובים בין ${pc1(M.lo)} ל-${pc1(M.hi)}); p = ${pTxt}. ${verdict(M, L)}` : `Observed ${pc1(M.obs)} against a random mean of ${pc1(M.mean)} (95% of reshufflings fall between ${pc1(M.lo)} and ${pc1(M.hi)}); p = ${pTxt}. ${verdict(M, L)}`;
+  } else if (view === 'mosaic') {
+    const ra = M.cm.aa + M.cm.ab ? (M.w.ab / (M.w.aa + M.w.ab)) : NaN, rb = (M.w.ba / (M.w.ba + M.w.bb));
+    how = L === 'he' ? `לכל חלק לפי החלוקה המקובלת (עמודות) מוצג איזה חלק פרופיל כל יחידה דומה לו יותר (צבע). השטחים לפי מספר הפסקאות, כך שיחידות ארוכות נספרות יותר. ${common}${exNote}` : `Columns: the two parts of the traditional division; colours: which part’s cluster profile each unit resembles more. Areas are proportional to the number of paragraphs, so long units count more. ${common}${exNote}`;
+    means = L === 'he' ? `לפי פסקאות: ${pc(ra)} מחלק א ו-${pc(rb)} מחלק ב דומים יותר לחלק האחר מאשר לחלק שלהם. ${verdict(M, L)}` : `By paragraphs: ${pc(ra)} of Part A and ${pc(rb)} of Part B resemble the opposite part more than their own. ${verdict(M, L)}`;
+  } else {
+    const pts = M.scoredU, far = [...pts].sort((a, b) => Math.hypot(b.jA, b.jB) - Math.hypot(a.jA, a.jB)).slice(0, 5), medN = [...pts].map(u => u.n).sort((a, b) => a - b)[Math.floor(pts.length / 2)], farShort = far.every(u => u.n <= medN);
+    how = L === 'he' ? `כל יחידה היא נקודה: המרחק שלה מפרופיל חלק א (ציר אופקי) מול המרחק מפרופיל חלק ב (ציר אנכי). מעל האלכסון = קרובה יותר לחלק א. צבע = החלק המקובל, גודל = אורך, עיגול שחור = בצד "הלא נכון". ${common}${exNote}` : `Each unit is a dot: its distance from the Part A profile (x) against its distance from the Part B profile (y). Above the diagonal = closer to Part A. Colour = traditional part; size = length; black ring = on the “wrong” side. ${common}${exNote}`;
+    means = L === 'he' ? `אילו החלוקה החזיקה, הנקודות הכחולות היו מעל האלכסון והכתומות מתחתיו. כאן ${k} מתוך ${m} בצד הלא נכון.${farShort ? ' הנקודות הרחוקות ביותר מהראשית הן בעיקר יחידות קצרות, שפרופילן רועש.' : ''}` : `If the division held, blue dots would lie above the diagonal and orange below. Here ${k} of ${m} are on the wrong side.${farShort ? ' The dots furthest from the origin are mostly short units, whose profiles are noisy.' : ''}`;
+  }
+  return {how, means};
+}
+const FOOT = 'Descriptive analysis on 15 unsupervised clusters. Failing to separate two parts does not by itself show that the work is a single composition.';
+
+/* ---------- poster export (English) ---------- */
+function wrap(text, maxChars) { const out = []; let line = ''; text.split(/\s+/).forEach(w => { if ((line + ' ' + w).trim().length > maxChars) { out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out; }
+function posterSVG(view, M) {
+  const ch = VIEWS[view][1](M, 'en'), W = 3000, sc = (W - 200) / ch.w, ex = explain(view, M, 'en');
+  const title = 'Do cluster profiles support dividing Shemot Rabbah into two parts?';
+  const sub = `Units: ${M.unitDesc[0]} · profile = share of paragraphs in each of 15 unsupervised clusters · Part A = parashot 1–14, Part B = parashot 15–52`;
+  let y = 120, s = `<text x="100" y="${y}" font-size="62" font-weight="700" fill="#0b0b0b">${esc(title)}</text>`; y += 56;
+  s += `<text x="100" y="${y}" font-size="36" fill="#52514e">${esc(sub)}</text>`; y += 34; s += `<line x1="100" x2="${W - 100}" y1="${y}" y2="${y}" stroke="#c3c2b7" stroke-width="3"/>`; y += 40;
+  s += `<g transform="translate(100 ${y}) scale(${sc})">${ch.body}</g>`; y += ch.h * sc + 40;
+  const para = (head, body) => { s += `<text x="100" y="${y}" font-size="40" font-weight="700" fill="#0b0b0b">${head}</text>`; y += 54; wrap(body, 150).forEach(l => { s += `<text x="100" y="${y}" font-size="36" fill="#3c3b38">${esc(l)}</text>`; y += 50; }); y += 20; };
+  para('How it was made', ex.how); para('What it means', ex.means);
+  s += `<text x="100" y="${y + 20}" font-size="32" font-style="italic" fill="#6b6a66">${esc(FOOT)}</text>`; y += 70;
+  return {svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Math.round(y)}" viewBox="0 0 ${W} ${Math.round(y)}" font-family="Segoe UI, Arial, Helvetica, sans-serif"><rect width="${W}" height="${Math.round(y)}" fill="#ffffff"/>${s}</svg>`, w: W, h: Math.round(y)};
+}
+function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+const fname = ext => `shmot_rabbah_split_${st.view}_${st.unit}${st.unit === 'eq' ? st.N : ''}.${ext}`;
+function exportSVG() { saveBlob(new Blob([posterSVG(st.view, MODEL).svg], {type: 'image/svg+xml'}), fname('svg')); }
+function exportPNG() {
+  const p = posterSVG(st.view, MODEL), img = new Image(), url = URL.createObjectURL(new Blob([p.svg], {type: 'image/svg+xml'}));
+  img.onload = () => { const cv = document.createElement('canvas'); cv.width = p.w * 2; cv.height = p.h * 2; const g = cv.getContext('2d'); g.scale(2, 2); g.drawImage(img, 0, 0, p.w, p.h); cv.toBlob(b => { saveBlob(b, fname('png')); URL.revokeObjectURL(url); }, 'image/png'); };
+  img.src = url;
+}
+function exportCSV() {
+  const rows = [['unit', 'start_paragraph', 'end_paragraph', 'paragraphs', 'traditional_part', 'JS_to_A', 'JS_to_B', 'closest_part', 'margin_B_minus_A', 'scored', 'disagrees']];
+  MODEL.U.forEach(u => rows.push([u.en, u.s, u.e, u.n, u.part, u.jA.toFixed(5), u.jB.toFixed(5), u.near, u.margin.toFixed(5), u.scored ? 1 : 0, u.mismatch ? 1 : 0]));
+  saveBlob(new Blob(['﻿' + rows.map(r => r.join(',')).join('\n')], {type: 'text/csv;charset=utf-8'}), fname('csv'));
+}
+
+/* ---------- page rendering ---------- */
+let MODEL = null;
+function render() {
+  MODEL = computeModel(); const M = MODEL;
+  $('lblN').style.display = st.unit === 'eq' ? '' : 'none'; $('lblW').style.display = (st.view === 'strips' && st.unit !== 'eq') ? '' : 'none';
+  const c = M.cm, w = M.w;
+  $('summary').innerHTML = `<div class="stats">
+    <div class="stat"><b>${pc1(M.obs)}</b><span>${TX.he.stat[st.stat]} (נמדד)</span></div>
+    <div class="stat"><b>${pc1(M.mean)}</b><span>ממוצע בערבוב אקראי · 95% מהערבובים בין ${pc1(M.lo)} ל-${pc1(M.hi)}</span></div>
+    <div class="stat"><b>${M.p < 0.001 ? '&lt;0.001' : M.p.toFixed(3)}</b><span>p (חד-צדדי: טוב מהמקרה)</span></div>
+    <div class="stat"><b>${M.mis.length} / ${M.scoredU.length}</b><span>יחידות הקרובות יותר לחלק האחר · ${pc(M.nMis / M.nTot)} מהפסקאות</span></div>
+    <table class="cm"><tr><th></th><th>קרוב לא'</th><th>קרוב לב'</th></tr><tr><th>חלק א (יחידות / פסקאות)</th><td>${c.aa} / ${w.aa}</td><td class="bad">${c.ab} / ${w.ab}</td></tr><tr><th>חלק ב (יחידות / פסקאות)</th><td class="bad">${c.ba} / ${w.ba}</td><td>${c.bb} / ${w.bb}</td></tr></table></div>`;
+  $('tabs').innerHTML = ''; Object.entries(VIEWS).forEach(([k, [t]]) => { const b = document.createElement('button'); b.textContent = t; b.className = st.view === k ? 'on' : ''; b.onclick = () => { st.view = k; render(); }; $('tabs').appendChild(b); });
+  const ch = VIEWS[st.view][1](M, 'he'); $('chart').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${ch.w}" height="${ch.h}" viewBox="0 0 ${ch.w} ${ch.h}" font-family="system-ui,Segoe UI,Arial,sans-serif">${ch.body}</svg>`;
+  const ex = explain(st.view, M, 'he'); $('how').innerHTML = `<p><b>איך נוצר:</b> ${esc(ex.how)}</p><p><b>מה זה אומר:</b> ${esc(ex.means)}</p>`;
+  $('tbl').innerHTML = `<table class="units"><tr><th>יחידה</th><th>פסקאות</th><th>טווח</th><th>חלק מקובל</th><th>JS→א</th><th>JS→ב</th><th>הקרוב</th></tr>` + M.U.map(u => `<tr class="${u.mismatch ? 'mis' : ''} ${u.scored ? '' : 'ex'}"><td>${esc(u.he)}</td><td>${u.n}</td><td>${u.s}–${u.e}</td><td>${u.part === 'a' ? 'א' : 'ב'}</td><td>${f3(u.jA)}</td><td>${f3(u.jB)}</td><td>${u.scored ? (u.near === 'a' ? 'א' : 'ב') : 'לא נבדק'}</td></tr>`).join('') + '</table>';
+  const hs = Object.entries(st).map(([k, v]) => k + '=' + v).join('&'); history.replaceState(null, '', '#' + hs);
+}
+function bind() {
+  $('unit').value = st.unit; $('N').value = st.N; $('minN').value = st.minN; $('stat').value = st.stat; $('B').value = st.B; $('wm').value = st.wm;
+  $('unit').onchange = e => { st.unit = e.target.value; render(); }; $('N').onchange = e => { st.N = +e.target.value || 20; render(); }; $('minN').onchange = e => { st.minN = Math.max(1, +e.target.value || 1); render(); };
+  $('stat').onchange = e => { st.stat = e.target.value; render(); }; $('B').onchange = e => { st.B = +e.target.value; render(); }; $('wm').onchange = e => { st.wm = e.target.value; render(); };
+  $('expPng').onclick = exportPNG; $('expSvg').onclick = exportSVG; $('expCsv').onclick = exportCSV;
+}
+bind(); render();
+window.__dbg = {st, computeModel, posterSVG, explain, get M() { return MODEL; }};
+</script>
+<!-- portal-beta-ribbon --><script src="../../assets/beta-ribbon.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midrash Exploration Portal (beta)</title>
+<link rel="stylesheet" href="assets/portal.css">
+</head>
+<body class="viewer">
+<div id="bar"></div>
+<iframe id="frame" title="tool"></iframe>
+<script src="tools.js"></script>
+<script src="assets/portal.js"></script>
+<script>
+(function () {
+  var PU = window.PU, P = PU.P, t = PU.t, el = PU.el;
+  var q = new URLSearchParams(location.search);
+  var tool = P.tools.filter(function (x) { return x.id === q.get("tool"); })[0];
+  var idx = parseInt(q.get("e") || "0", 10) || 0;
+  var frame = document.getElementById("frame");
+
+  window.renderPortal = function () {
+    var bar = document.getElementById("bar");
+    bar.innerHTML = "";
+    if (!tool) { bar.appendChild(el("div", { class: "vbar" }, [el("a", { href: "index.html", text: "← portal" }), document.createTextNode(" · unknown tool")])); return; }
+    var en = tool.entries[idx] || tool.entries[0];
+    document.title = t(tool.title) + " – " + t(P.site.title) + " (beta)";
+    var L = PU.getLang();
+    var row = el("div", { class: "vbar" });
+    row.appendChild(el("a", { class: "btn plain", href: "index.html?lang=" + L, text: (L === "he" ? "→ לפורטל" : "← Portal") }));
+    row.appendChild(el("span", { class: "title", text: t(tool.title) }));
+    if (tool.entries.length > 1) {
+      tool.entries.forEach(function (e, i) {
+        var b = el("button", { class: "tab", type: "button", text: t(e.label), "aria-current": String(i === idx) });
+        b.onclick = function () { idx = i; history.replaceState(null, "", "?tool=" + tool.id + "&e=" + i + "&lang=" + PU.getLang()); renderPortal(); };
+        row.appendChild(b);
+      });
+    }
+    row.appendChild(el("span", { class: "sp" }));
+    row.appendChild(PU.langSwitch());
+    row.appendChild(el("a", { class: "btn plain", href: en.path, target: "_blank", rel: "noopener", text: (L === "he" ? "לשונית נפרדת ↗" : "Own tab ↗") }));
+    bar.appendChild(row);
+    bar.appendChild(el("div", { class: "vbeta", text: (L === "he" ? "בטא · גרסה פרה-לימינארית לפידבק ראשוני. " : "Beta · preliminary version for first feedback. ") + t(tool.caveat) }));
+    if (frame.getAttribute("data-src") !== en.path) { frame.setAttribute("data-src", en.path); frame.src = en.path; }
+  };
+  window.renderPortal();
+})();
+</script>
+</body>
+</html>

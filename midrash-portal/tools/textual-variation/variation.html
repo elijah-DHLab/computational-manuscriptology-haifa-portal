@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>דאשבורד שונות טקסטואלית — בדיקת שונות</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1f2328;--mute:#6b7280;--line:#d8d8d0;--card:#fff;--sel:#1f2328;--accent:#2a5db0}
+@media (prefers-color-scheme:dark){:root{--bg:#16181b;--fg:#e6e6e6;--mute:#9aa0a6;--line:#383b40;--card:#1e2024;--sel:#fff;--accent:#7aa7ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif;padding:16px}
+h1{font-size:20px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:3px}
+select,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-width:150px}
+input{min-width:110px;direction:ltr;text-align:left}
+button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:5px 12px;cursor:pointer}
+#wrap{position:relative;direction:ltr}
+canvas{width:100%;display:block}
+#tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:13px;display:none;direction:rtl;z-index:5;box-shadow:0 2px 8px #0003}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:8px}
+.legend label{flex-direction:row;align-items:center;gap:0;color:var(--fg);cursor:pointer}
+.legend input{min-width:0;margin-inline-end:5px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-inline-end:5px;vertical-align:-1px}
+.mute{color:var(--mute);font-size:13px}
+#msg{margin-top:8px;font-size:14px}
+.warn{color:#b45309}.err{color:#b91c1c}
+
+details.sec{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:12px}
+details.sec>summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+details.sec>summary::before{content:"◂";color:var(--mute);font-size:12px}
+details.sec[open]>summary::before{content:"▾"}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>.body{padding:0 14px 12px}
+details.sec .card{border:0;padding:0;margin:0 0 10px}
+details.how{margin-top:8px;font-size:14px}
+details.how summary{cursor:pointer;color:var(--accent)}
+table.vt{border-collapse:collapse;width:100%;font-size:13px}
+.vt th,.vt td{padding:4px 7px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+.vt th{color:var(--mute);font-weight:500}
+.vt tr.click{cursor:pointer}.vt tr.click:hover{background:var(--bg)}
+.vt td.num{direction:ltr;text-align:right}
+.pf{display:flex;width:90px;height:10px;border-radius:2px;overflow:hidden;direction:ltr}
+.tag{padding:1px 7px;border-radius:10px;font-size:12px}
+.tag.sig{background:#d9480f;color:#fff}.tag.bord{background:#f59f00;color:#000}
+#vcv{direction:ltr;overflow-x:auto}
+svg text{fill:var(--fg);font:11px system-ui}
+</style>
+</head>
+<body>
+<h1>דאשבורד שונות טקסטואלית <span class="mute">— רצועה + בדיקת שונות</span></h1>
+
+<details class="sec" id="dStrip" open><summary>רצועת צ'אנקים ובחירת אזור</summary><div class="body">
+<div class="card">
+  <div class="row">
+    <label>חיבור
+      <select id="work"></select>
+    </label>
+    <label>מסעיף (פרשה_סעיף)
+      <input id="from" placeholder="למשל 11_1">
+    </label>
+    <label>עד סעיף (ריק = עד סוף החיבור)
+      <input id="to" placeholder="למשל 11_10">
+    </label>
+    <button id="clear">נקה בחירה</button>
+  </div>
+  <div id="msg" class="mute"></div>
+  <div id="units" class="mute" style="margin-top:4px"></div>
+</div>
+
+<div class="card">
+  <div id="wrap"><canvas id="cv"></canvas></div>
+  <div class="mute" style="margin-top:6px">ציר הזמן משמאל לימין בסדר הכרונולוגי של הטקסט. צבע = קלאסטר. גובה הפס = <code>own_cluster_sim</code> (דמיון לצנטרואיד של הקלאסטר; ציר 0.70–1.00, ערכים נמוכים מכך נחתכים). בכל גרף קלאסטר מופיעים רק הצ'אנקים ששויכו אליו. קווים מקווקווים = גבול פרשה/פרק.</div>
+  <div class="legend" id="legend"></div>
+  <div class="mute" style="margin-top:6px"><label style="flex-direction:row;gap:6px;align-items:center;display:inline-flex"><input type="checkbox" id="showAll" checked style="min-width:0"> הצג גם רצועה משולבת של כל הקלאסטרים</label> · ברירת מחדל: קלאסטרים עם לפחות 2% מצ'אנקי החיבור</div>
+</div>
+</div></details>
+
+<details class="sec" id="dVar"><summary>בדיקת שונות: אילו יחידות חריגות מהחיבור? <span class="mute">(שאלה א)</span></summary><div class="body">
+  <div class="row">
+    <label>השוואה מול
+      <select id="vRef"><option value="work">שאר החיבור</option><option value="cat">הקטגוריה המחקרית</option><option value="corpus">כל הקורפוס</option></select>
+    </label>
+    <label>רמת יחידות
+      <select id="vLevel"><option value="major">עליונה (פרשה/פרק)</option><option value="full">מפורטת (סעיף)</option></select>
+    </label>
+    <label>סף צ'אנקים ליחידה
+      <input type="number" id="vMin" value="20" min="5" style="min-width:80px;width:80px">
+    </label>
+    <label>גרף מציג
+      <select id="vY"><option value="q">מובהקות (-log10 q)</option><option value="js">גודל ההבדל (JS)</option></select>
+    </label>
+    <label>מיון הטבלה
+      <select id="vSort"><option value="doc">סדר בחיבור</option><option value="q">לפי מובהקות</option><option value="js">לפי גודל הבדל</option></select>
+    </label>
+  </div>
+  <div id="vSummary" style="margin:10px 0 4px"></div>
+  <div id="vcv"></div>
+  <details class="how"><summary>איך לקרוא את זה?</summary>
+    <div class="mute" style="font-size:14px;line-height:1.7;margin-top:4px">
+    לכל יחידה מחושב <b>גודל ההבדל</b> (JS: 0 = פרופיל קלאסטרים זהה להשוואה, 1 = שונה לגמרי) ו<b>מובהקות</b>: האם קטעים אקראיים באורך זהה, מתוך אותו מאגר, נראים לפחות באותה מידה שונים. <b>p</b> = שיעור הקטעים האקראיים השונים לפחות כמוה. <b>q</b> = p אחרי תיקון לכך שבודקים הרבה יחידות בבת אחת (FDR). <b>אחוזון</b> = מהחלונות האקראיים, כמה היא חריגה יותר מהם.
+    חריגה סטטיסטית אינה קובעת שהקטע זר: ייתכן שנושאו שונה. הטקסט המלא של ההסבר יבוא בשלב מאוחר יותר.</div>
+  </details>
+  <div style="overflow-x:auto;margin-top:10px"><table class="vt" id="vTable"></table></div>
+</div></details>
+<div id="tip"></div>
+
+<script src="data.js"></script>
+<script src="stats.js"></script>
+<script>
+const D = window.DATA;
+const COLORS = ["#4e79a7","#f28e2b","#59a14f","#e15759","#b07aa1","#edc948","#76b7b2"];
+const SIM_MIN = 0.70, SIM_MAX = 1.00;
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d"), tip = $("tip");
+let W = null, sel = null;   // sel = {a, b, partialStart, partialEnd}  (indices into chunk arrays)
+let strip = {x0:0, bw:1, n:0};
+
+// ---- UI setup
+const sel_work = $("work");
+const cats = [...new Set(D.works.map(w => w.cat))];
+cats.forEach(cat => {
+  const og = document.createElement("optgroup"); og.label = cat;
+  D.works.forEach((w, i) => { if (w.cat === cat) { const o = new Option(`${w.title} (${w.last - w.first + 1})`, i); og.appendChild(o); } });
+  sel_work.appendChild(og);
+});
+let visible = new Set();
+function buildLegend() {
+  const n = W.last - W.first + 1, cnt = new Array(COLORS.length).fill(0);
+  for (let k = W.first; k <= W.last; k++) cnt[D.c[k]]++;
+  W.cnt = cnt;
+  visible = new Set(cnt.map((c, i) => c / n >= 0.02 ? i : -1).filter(i => i >= 0));
+  $("legend").innerHTML = COLORS.map((c, i) => `<label><input type="checkbox" data-c="${i}" ${visible.has(i) ? "checked" : ""}><i style="background:${c}"></i>קלאסטר ${i} <span class="mute">&nbsp;(${cnt[i]} · ${(100 * cnt[i] / n).toFixed(1)}%)</span></label>`).join("");
+  $("legend").querySelectorAll("input").forEach(el => el.addEventListener("change", () => {
+    el.checked ? visible.add(+el.dataset.c) : visible.delete(+el.dataset.c); draw();
+  }));
+}
+
+const major = u => String(D.units[u]).split("_")[0];
+
+function setWork(i) {
+  W = D.works[i]; sel = null;
+  $("from").value = ""; $("to").value = "";
+  // ordered unit list for this work
+  W.order = []; W.pos = new Map();
+  for (let k = W.first; k <= W.last; k++) for (const u of [D.su[k], D.eu[k]]) if (!W.pos.has(u)) { W.pos.set(u, W.order.length); W.order.push(u); }
+  $("units").textContent = `יחידות בחיבור: ${D.units[W.order[0]]} … ${D.units[W.order[W.order.length - 1]]} (${W.order.length} יחידות)`;
+  $("msg").textContent = ""; $("msg").className = "mute";
+  buildLegend();
+  draw();
+}
+
+// ---- selection by unit numbers
+function applySelection() {
+  const f = $("from").value.trim(), t = $("to").value.trim(), msg = $("msg");
+  if (!f) { sel = null; msg.textContent = ""; msg.className = "mute"; draw(); return; }
+  const idx = s => W.order.find(u => D.units[u] === s);
+  const uf = idx(f), ut = t ? idx(t) : W.order[W.order.length - 1];
+  if (uf === undefined) { sel = null; msg.className = "err"; msg.textContent = `סעיף ההתחלה "${f}" לא קיים בחיבור.`; draw(); return; }
+  if (ut === undefined) { sel = null; msg.className = "err"; msg.textContent = `סעיף הסיום "${t}" לא קיים בחיבור.`; draw(); return; }
+  const p = W.pos.get(uf), q = W.pos.get(ut);
+  if (p > q) { sel = null; msg.className = "err"; msg.textContent = "סעיף ההתחלה מאוחר מסעיף הסיום."; draw(); return; }
+  let a = -1, b = -1;
+  for (let k = W.first; k <= W.last; k++) {
+    if (a < 0 && W.pos.get(D.eu[k]) >= p) a = k;
+    if (W.pos.get(D.su[k]) <= q) b = k;
+  }
+  sel = {a, b, partialStart: W.pos.get(D.su[a]) < p, partialEnd: W.pos.get(D.eu[b]) > q};
+  const n = b - a + 1, total = W.last - W.first + 1, pct = (100 * n / total);
+  let txt = `אזור נבחר: ${n} צ'אנקים (${pct.toFixed(1)}% מהחיבור), צ'אנקים ${D.cn[a]}–${D.cn[b]}.`;
+  const notes = [];
+  if (sel.partialStart) notes.push("הצ'אנק הראשון מתחיל לפני הסעיף שנבחר (חוצה גבול)");
+  if (sel.partialEnd) notes.push("הצ'אנק האחרון ממשיך אחרי הסעיף שנבחר (חוצה גבול)");
+  if (pct > 15) notes.push("האזור גדול מ-15% מהחיבור");
+  msg.className = pct > 15 || notes.length ? "warn" : "mute";
+  msg.textContent = txt + (notes.length ? " שים לב: " + notes.join("; ") + "." : "");
+  draw();
+}
+
+// ---- drawing
+const PH = 84, GAP = 6, COMB = 130, TOPPAD = 24;
+function draw() {
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = $("wrap").clientWidth;
+  const cl = [...visible].sort((a, b) => a - b), showAll = $("showAll").checked;
+  const panels = [];            // {cluster|null, y, h}
+  let y = TOPPAD;
+  if (showAll) { panels.push({cluster: null, y, h: COMB}); y += COMB + GAP; }
+  cl.forEach(c => { panels.push({cluster: c, y, h: PH}); y += PH + GAP; });
+  const cssH = Math.max(y, TOPPAD + 20);
+  cv.width = cssW * dpr; cv.height = cssH * dpr; cv.style.height = cssH + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+  const fg = getComputedStyle(document.body).color;
+  const x0 = 6, x1 = cssW - 6, n = W.last - W.first + 1, bw = (x1 - x0) / n;
+  strip = {x0, bw, n};
+  ctx.textBaseline = "top"; ctx.textAlign = "left";
+  // selection band across all panels
+  if (sel) {
+    ctx.fillStyle = "rgba(120,120,120,0.18)";
+    ctx.fillRect(x0 + (sel.a - W.first) * bw, 14, (sel.b - sel.a + 1) * bw, cssH - 14);
+  }
+  // unit boundaries
+  const bounds = [];
+  for (let k = W.first; k <= W.last; k++) if (k === W.first || major(D.su[k]) !== major(D.su[k - 1])) bounds.push(k);
+  ctx.font = "11px system-ui"; ctx.lineWidth = 1;
+  let lastLabelX = -99;
+  bounds.forEach(k => {
+    const x = x0 + (k - W.first) * bw;
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = fg; ctx.globalAlpha = 0.35;
+    ctx.beginPath(); ctx.moveTo(x, 14); ctx.lineTo(x, cssH); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 0.9; ctx.fillStyle = fg;
+    if (x - lastLabelX > 22) { ctx.fillText(major(D.su[k]), x + 2, 1); lastLabelX = x; }
+  });
+  ctx.globalAlpha = 1;
+  // panels
+  panels.forEach(p => {
+    const bot = p.y + p.h, h = p.h - 16, top = p.y + 16;
+    ctx.fillStyle = fg; ctx.globalAlpha = 0.9; ctx.font = "12px system-ui";
+    ctx.fillText(p.cluster === null ? "כל הקלאסטרים" : `קלאסטר ${p.cluster} · ${W.cnt[p.cluster]} צ'אנקים`, x0 + 4, p.y + 1);
+    ctx.globalAlpha = 0.5; ctx.fillRect(x0, bot, x1 - x0, 1); ctx.globalAlpha = 1;
+    for (let k = W.first; k <= W.last; k++) {
+      const c = D.c[k];
+      if (p.cluster !== null && c !== p.cluster) continue;
+      const sim = Math.max(SIM_MIN, Math.min(SIM_MAX, D.s[k]));
+      const bh = Math.max(1, (sim - SIM_MIN) / (SIM_MAX - SIM_MIN) * h);
+      ctx.fillStyle = COLORS[c];
+      ctx.fillRect(x0 + (k - W.first) * bw, bot - bh, Math.max(bw - (bw > 3 ? 0.6 : 0), 0.8), bh);
+    }
+  });
+  // selection edges
+  if (sel) {
+    ctx.strokeStyle = fg; ctx.lineWidth = 2;
+    const xa = x0 + (sel.a - W.first) * bw, xb = x0 + (sel.b - W.first + 1) * bw;
+    ctx.beginPath(); ctx.moveTo(xa, 14); ctx.lineTo(xa, cssH); ctx.moveTo(xb, 14); ctx.lineTo(xb, cssH); ctx.stroke();
+  }
+}
+
+// ---- hover
+cv.addEventListener("mousemove", e => {
+  const r = cv.getBoundingClientRect();
+  const k = W.first + Math.floor((e.clientX - r.left - strip.x0) / strip.bw);
+  if (k < W.first || k > W.last) { tip.style.display = "none"; return; }
+  tip.innerHTML = `<b>${W.title}</b> · צ'אנק ${D.cn[k]}<br>יחידה: ${D.units[D.su[k]]}${D.su[k] !== D.eu[k] ? " → " + D.units[D.eu[k]] : ""}<br>קלאסטר ${D.c[k]} · sim ${D.s[k].toFixed(3)}<br>הקלאסטר הקרוב הבא: ${D.nc[k]} · margin ${D.m[k].toFixed(4)}<br>מקטע שינוי: ${D.sg[k]} · density ${D.d[k].toFixed(2)}`;
+  tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + "px"; tip.style.top = (e.clientY + 14) + "px";
+});
+cv.addEventListener("mouseleave", () => tip.style.display = "none");
+
+sel_work.addEventListener("change", () => setWork(+sel_work.value));
+$("from").addEventListener("input", applySelection);
+$("to").addEventListener("input", applySelection);
+$("showAll").addEventListener("change", draw);
+$("clear").addEventListener("click", () => { $("from").value = ""; $("to").value = ""; applySelection(); });
+addEventListener("resize", draw);
+
+const dr = D.works.findIndex(w => w.title === "דברים רבה");
+sel_work.value = dr >= 0 ? dr : 0;
+setWork(+sel_work.value);
+
+// ================= בדיקת שונות (שאלה א) =================
+Stats.init(D);
+const vSel = id => document.getElementById(id);
+const ALPHA = 0.05;
+let vRows = [];
+
+function vGroups() {
+  const level = vSel("vLevel").value, map = new Map(), order = [];
+  for (let k = W.first; k <= W.last; k++) {
+    const key = level === "major" ? major(D.su[k]) : D.units[D.su[k]];
+    if (!map.has(key)) { map.set(key, {key, first: k, last: k, idx: []}); order.push(key); }
+    const g = map.get(key); g.last = k; g.idx.push(k);
+  }
+  return order.map(k => map.get(k));
+}
+
+function vCompute() {
+  const refMode = vSel("vRef").value, minN = +vSel("vMin").value || 20;
+  const pool = refMode === "work" ? [W] : refMode === "cat" ? D.works.filter(w => w.cat === W.cat) : D.works;
+  const poolKey = refMode === "work" ? "w" + D.works.indexOf(W) : refMode === "cat" ? "c" + W.cat : "all";
+  const T = new Array(Stats.NC).fill(0);
+  pool.forEach(w => Stats.counts(w.first, w.last).forEach((v, k) => T[k] += v));
+  const groups = vGroups();
+  vRows = groups.map(g => {
+    const x = new Array(Stats.NC).fill(0); g.idx.forEach(i => x[D.c[i]]++);
+    const n = g.idx.length, ref = T.map((t, k) => t - x[k]);
+    const r = {key: g.key, first: g.first, last: g.last, n, x, p: null, pct: null, js: null, res: null, low: n < minN};
+    if (n > 0 && Stats.sum(ref) > 0) {
+      r.js = Stats.jsd(x, ref); r.res = Stats.residuals(x, ref);
+      if (!r.low) { const arr = Stats.nullStats(poolKey, pool, T, n); const o = Stats.pFromNull(arr, r.js); r.p = o.p; r.pct = o.pct; r.nWin = o.nWin; }
+    }
+    return r;
+  });
+  const q = Stats.bh(vRows.map(r => r.p));
+  vRows.forEach((r, i) => r.q = q[i]);
+  vRender();
+}
+
+const vfmtP = p => p === null ? "—" : p < 0.001 ? "<0.001" : p.toFixed(3);
+function vRender() {
+  const yMode = vSel("vY").value, sortBy = vSel("vSort").value, rows = vRows;
+  const tested = rows.filter(r => r.p !== null), sig = tested.filter(r => r.q < ALPHA), bord = tested.filter(r => r.q >= ALPHA && r.p < ALPHA);
+  vSel("vSummary").innerHTML = `<b>${W.title}</b>: נבדקו ${tested.length} יחידות מתוך ${rows.length} (${rows.length - tested.length} מתחת לסף n). <span class="tag sig">${sig.length} חריגות</span> (q&lt;${ALPHA}) · <span class="tag bord">${bord.length} גבוליות</span> (p&lt;${ALPHA}, אחרי תיקון לא עוברות).`;
+
+  // chart
+  const w = Math.max(vSel("vcv").clientWidth, 400), h = 230, m = {l: 44, r: 12, t: 12, b: 40};
+  const val = r => yMode === "q" ? (r.q === null ? null : -Math.log10(Math.max(r.q, 1e-4))) : r.js;
+  const vals = rows.map(val).filter(v => v !== null && !isNaN(v));
+  const ymax = yMode === "q" ? Math.max(3, ...vals) : Math.max(0.05, ...vals) * 1.1;
+  const X = i => m.l + (rows.length <= 1 ? 0.5 : i / (rows.length - 1)) * (w - m.l - m.r), Y = v => h - m.b - v / ymax * (h - m.t - m.b);
+  let svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`;
+  for (let t = 0; t <= 4; t++) { const v = ymax * t / 4; svg += `<line x1="${m.l}" x2="${w - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(yMode === "q" ? 1 : 2)}</text>`; }
+  if (yMode === "q") { const yt = Y(-Math.log10(ALPHA)); svg += `<line x1="${m.l}" x2="${w - m.r}" y1="${yt}" y2="${yt}" stroke="#d9480f" stroke-dasharray="5 4"/><text x="${w - m.r}" y="${yt - 3}" text-anchor="end" style="fill:#d9480f">q = ${ALPHA}</text>`; }
+  const step = Math.max(1, Math.ceil(rows.length / 24));
+  rows.forEach((r, i) => {
+    const v = val(r);
+    if (i % step === 0) svg += `<text x="${X(i)}" y="${h - m.b + 14}" text-anchor="middle">${r.key}</text>`;
+    if (v === null || isNaN(v)) { svg += `<circle cx="${X(i)}" cy="${Y(0)}" r="2.5" fill="none" stroke="var(--mute)"/>`; return; }
+    const col = r.q !== null && r.q < ALPHA ? "#d9480f" : (r.p !== null && r.p < ALPHA ? "#f59f00" : "#8a8f98");
+    const rad = Math.min(9, 3.5 + Math.sqrt(r.n) / 5);
+    svg += `<circle class="pt" data-i="${i}" cx="${X(i)}" cy="${Y(v)}" r="${rad}" fill="${r.low ? "none" : col}" stroke="${col}" stroke-width="1.5" style="cursor:pointer"><title>${r.key} · n=${r.n} · JS ${r.js.toFixed(3)} · p ${vfmtP(r.p)} · q ${vfmtP(r.q)}</title></circle>`;
+  });
+  svg += `<text x="${(m.l + w - m.r) / 2}" y="${h - 4}" text-anchor="middle" style="fill:var(--mute)">יחידות לפי סדרן בחיבור · גודל הנקודה = מספר צ'אנקים · נקודה ריקה = מתחת לסף</text></svg>`;
+  vSel("vcv").innerHTML = svg;
+  vSel("vcv").querySelectorAll(".pt").forEach(el => el.onclick = () => vPick(rows[+el.dataset.i]));
+
+  // table
+  const order = rows.map((r, i) => i);
+  if (sortBy === "q") order.sort((a, b) => (rows[a].q ?? 9) - (rows[b].q ?? 9));
+  if (sortBy === "js") order.sort((a, b) => (rows[b].js ?? -1) - (rows[a].js ?? -1));
+  let html = `<tr><th>יחידה</th><th>n</th><th>פרופיל קלאסטרים</th><th>קלאסטר מוביל</th><th>JS</th><th>p</th><th>q</th><th>אחוזון</th><th>סטטוס</th></tr>`;
+  order.forEach(i => {
+    const r = rows[i];
+    const bar = `<div class="pf">${r.x.map((c, k) => c ? `<i style="width:${100 * c / r.n}%;background:${COLORS[k]}" title="קלאסטר ${k}: ${c}"></i>` : "").join("")}</div>`;
+    let drv = "—";
+    if (r.res) { let b = 0; r.res.forEach((z, k) => { if (Math.abs(z) > Math.abs(r.res[b])) b = k; }); drv = `<span style="color:${COLORS[b]}">■</span> ${b} ${r.res[b] >= 0 ? "↑" : "↓"} (${r.res[b] >= 0 ? "+" : ""}${r.res[b].toFixed(1)})`; }
+    const st = r.p === null ? `<span class="mute">${r.low ? "n קטן" : "—"}</span>` : r.q < ALPHA ? '<span class="tag sig">חריגה</span>' : r.p < ALPHA ? '<span class="tag bord">גבולית</span>' : '<span class="mute">רגילה</span>';
+    html += `<tr class="click" data-i="${i}" style="${r.low ? "opacity:.55" : ""}"><td>${r.key}</td><td class="num">${r.n}</td><td>${bar}</td><td>${drv}</td><td class="num">${r.js === null ? "—" : r.js.toFixed(3)}</td><td class="num">${vfmtP(r.p)}</td><td class="num">${vfmtP(r.q)}</td><td class="mute">${r.pct === null ? "—" : "חריגה יותר מ-" + (100 * r.pct).toFixed(0) + "% מהחלונות"}</td><td>${st}</td></tr>`;
+  });
+  vSel("vTable").innerHTML = html;
+  vSel("vTable").querySelectorAll("tr.click").forEach(tr => tr.onclick = () => vPick(rows[+tr.dataset.i]));
+}
+
+function vPick(r) {       // show the unit on the strip
+  $("from").value = D.units[D.su[r.first]]; $("to").value = D.units[D.su[r.last]];
+  applySelection();
+  vSel("dStrip").open = true;
+  vSel("dStrip").scrollIntoView({behavior: "smooth"});
+}
+
+["vRef", "vLevel", "vMin", "vY", "vSort"].forEach(id => vSel(id).addEventListener("change", () => vSel("dVar").open && vCompute()));
+vSel("dVar").addEventListener("toggle", () => vSel("dVar").open && vCompute());
+vSel("dStrip").addEventListener("toggle", () => vSel("dStrip").open && draw());
+const _setWork = setWork;
+setWork = function (i) { _setWork(i); if (vSel("dVar").open) vCompute(); };
+addEventListener("resize", () => vSel("dVar").open && vRender());
+</script>
+<!-- portal-beta-ribbon --><script src="../../assets/beta-ribbon.js"></script>
+</body>
+</html>

@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מפת ההרכב הסגנוני של כל התנ"ך – ילקוט שמעוני</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+    --grid:#e1e0d9; --base:#c3c2b7; --border:rgba(11,11,11,.10); --hatch:rgba(11,11,11,.45);
+    --MH:#2a78d6; --BT:#eb6834; --MA:#1baf7a; --TYL:#eda100; --MT:#e87ba4; --PT:#008300;
+    --g1:#b8b6ae; --g2:#dcdad2; --torah:#52514e; --nach:#6250d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+      --grid:#2c2c2a; --base:#383835; --border:rgba(255,255,255,.10); --hatch:rgba(255,255,255,.5);
+      --MH:#3987e5; --BT:#d95926; --MA:#199e70; --TYL:#c98500; --MT:#d55181; --PT:#0ca30c;
+      --g1:#5b5a56; --g2:#3a3a37; --torah:#c3c2b7; --nach:#9085e9;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --base:#383835; --border:rgba(255,255,255,.10); --hatch:rgba(255,255,255,.5);
+    --MH:#3987e5; --BT:#d95926; --MA:#199e70; --TYL:#c98500; --MT:#d55181; --PT:#0ca30c;
+    --g1:#5b5a56; --g2:#3a3a37; --torah:#c3c2b7; --nach:#9085e9;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:1360px; margin:0 auto; padding:20px 16px 56px; }
+  h1 { font-size:22px; margin:0 0 4px; font-weight:650; display:flex; align-items:center; gap:8px; }
+  h2 { font-size:16px; margin:0 0 8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .sub { color:var(--ink2); margin:0 0 14px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; }
+  label { display:inline-flex; gap:6px; align-items:center; color:var(--ink2); font-size:13px; }
+  select, input[type=number], button.btn { font:inherit; font-size:13px; color:var(--ink); background:var(--surface); border:1px solid var(--base); border-radius:6px; padding:4px 8px; }
+  button.btn { cursor:pointer; } button.btn:hover { background:var(--grid); }
+  button.btn.on { border-color:var(--MH); color:var(--MH); font-weight:600; }
+  a { color:var(--MH); }
+  .note { color:var(--muted); font-size:12px; }
+  .q { all:unset; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; width:17px; height:17px; border-radius:50%;
+       border:1px solid var(--base); color:var(--ink2); font-size:11px; font-weight:600; cursor:pointer; flex:none; background:var(--surface); line-height:1; }
+  .q:hover, .q:focus-visible { border-color:var(--MH); color:var(--MH); }
+  #pop { position:fixed; z-index:30; display:none; max-width:400px; background:var(--surface); color:var(--ink); border:1px solid var(--base); border-radius:10px;
+         padding:12px 14px; box-shadow:0 6px 24px rgba(0,0,0,.22); font-size:13.5px; line-height:1.55; }
+  #pop h4 { margin:0 0 4px; font-size:14px; } #pop p { margin:4px 0; } #pop details { margin-top:6px; color:var(--ink2); }
+  #pop summary { cursor:pointer; color:var(--MH); }
+  #tip { position:fixed; z-index:20; pointer-events:none; display:none; background:var(--surface); color:var(--ink); border:1px solid var(--base);
+         border-radius:8px; padding:8px 10px; max-width:360px; font-size:12.5px; box-shadow:0 4px 18px rgba(0,0,0,.18); }
+  #tip .big { font-size:16px; font-weight:650; } #tip .txt { margin-top:6px; color:var(--ink2); line-height:1.45; }
+  #tip .pr { display:flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; } #tip .pr i { display:inline-block; width:12px; height:3px; border-radius:2px; }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; font-size:13px; }
+  .legend .it { display:inline-flex; gap:6px; align-items:center; } .sw { width:14px; height:14px; border-radius:3px; display:inline-block; flex:none; }
+  .stats { display:flex; flex-wrap:wrap; gap:6px 26px; margin-top:10px; align-items:baseline; }
+  .stat { display:flex; flex-direction:column; } .stat b { font-size:20px; font-weight:650; font-variant-numeric:tabular-nums; } .stat span { font-size:12px; color:var(--ink2); display:flex; gap:5px; align-items:center; }
+  /* matrix */
+  .mhead, .mrow { display:grid; grid-template-columns:172px minmax(200px,1fr) 118px 150px 128px; gap:10px; align-items:center; }
+  .mhead { position:sticky; top:0; z-index:5; background:var(--surface); border-bottom:1px solid var(--base); padding:6px 0; font-size:12px; color:var(--ink2); }
+  .mhead > div { display:flex; gap:5px; align-items:center; }
+  .mrow { padding:2px 0; border-bottom:1px solid var(--grid); cursor:pointer; font-size:13px; } .mrow:hover { background:var(--grid); }
+  .mrow.sel { outline:2px solid var(--MH); outline-offset:-1px; }
+  .mrow .nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .mrow .nm small { color:var(--muted); font-size:11px; margin-inline-start:4px; }
+  .mgrp { font-size:12px; color:var(--ink2); font-weight:600; padding:10px 0 3px; display:flex; gap:6px; align-items:center; }
+  canvas { display:block; } .cbar { display:flex; height:14px; gap:1px; direction:ltr; }
+  .cbar div { min-width:1px; } .mval { display:flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; direction:ltr; justify-content:flex-end; }
+  .mval .bar { height:8px; border-radius:2px; background:var(--ink2); opacity:.55; } .mval small { color:var(--muted); font-size:10.5px; }
+  svg text { font:11px system-ui,-apple-system,"Segoe UI",sans-serif; fill:var(--muted); } svg .lab { fill:var(--ink2); }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span>מפת ההרכב הסגנוני של כל התנ"ך – ילקוט שמעוני</span><span id="h-main"></span></h1>
+  <p class="sub">שלוש תצוגות של אותם נתונים: מטריצה של כל הפרשות והספרים, רצועת התנ"ך בסדר הילקוט, ותמונת-על. לכל אלמנט בדף יש אייקון <b>?</b> שמסביר מה רואים בו ואיך חושב. הכלי המפורט הקודם: <a href="style_ribbon.html">style_ribbon.html</a>.</p>
+
+  <div id="drop" class="card hide">
+    <p><b>טעינת הנתונים</b> – גררו לכאן את <code>yalkut_chunks.json</code>, או בחרו אותו:</p>
+    <input type="file" id="file" accept=".json,application/json">
+  </div>
+  <div id="status" class="note">טוען נתונים…</div>
+
+  <div id="app" class="hide">
+    <div class="card"><div class="row" id="globals">
+      <label><span id="q-metric"></span>מדד בגרפים
+        <select id="metric"><option value="rate">קצב מעברים (לכל 1,000 מילים)</option><option value="oe">מדד התקבצות (בפועל ÷ צפוי)</option></select></label>
+      <label><input type="checkbox" id="omit" checked> השמט רמזי גבול <span id="q-omit"></span></label>
+      <label><input type="checkbox" id="merge" checked> מזג יחידות קטנות <span id="q-merge"></span></label>
+      <button class="btn" id="theme">מצב כהה/בהיר</button>
+    </div></div>
+
+    <div class="card"><div class="legend" id="legend"></div></div>
+
+    <div class="card hide" id="detail"></div>
+
+    <div class="tabs" id="tabs"></div>
+    <div id="view"></div>
+  </div>
+</main>
+<div id="pop"></div><div id="tip"></div>
+
+<script>
+"use strict";
+/* =============== config =============== */
+const STY = ["MT","MH","PT","BT","MA","TYL"];
+const LABEL = {MT:"משנה/תוספתא", MH:"מדרשי הלכה", PT:"תלמוד ירושלמי", BT:"תלמוד בבלי", MA:"מדרש אגדה (אמוראי)", TYL:"תנחומא-ילמדנו"};
+const ACC = {MT:85, MH:83, PT:93, BT:95, MA:84, TYL:76};                // classifier accuracy on known texts (article, fig. D)
+const NONE = {"-1":"מקבילה מחוץ למפתח", "-2":"ציון RWFS נמוך"};
+const HATCHED = new Set(["MH","BT","TYL"]);
+const MIN_N = 60;
+const TORAH_CH = [["בראשית",0,12],["שמות",12,23],["ויקרא",23,33],["במדבר",33,43],["דברים",43,54]];
+const NACH_GROUPS = [
+  ["נביאים ראשונים", ["יהושע","שופטים","שמואל א","שמואל ב","מלכים א","מלכים ב"]],
+  ["נביאים אחרונים", ["ישעיהו","ירמיהו","יחזקאל"]],
+  ["תרי עשר", ["הושע","יואל","עמוס","עובדיה","יונה","מיכה","נחום","חבקוק","צפניה","חגי","זכריה","מלאכי"]],
+  ["כתובים", ["תהילים","משלי","איוב","שיר השירים","רות","איכה","קהלת","אסתר","דניאל","עזרא","נחמיה","דברי הימים א","דברי הימים ב"]]];
+const MERGES = { T: [["מקץ","ויגש"],["ויקהל","פקודי"],["כי תבוא","נצבים","וילך"]],
+                 N: [NACH_GROUPS[2][1], ["עזרא","נחמיה"], ["דברי הימים א","דברי הימים ב"]] };
+const MERGE_LABEL = new Map([[NACH_GROUPS[2][1].join("|"), "תרי עשר"]]);
+
+/* =============== help texts =============== */
+const HELP = {
+ main:{t:"איך קוראים את הדף", w:["כל הנתונים כאן הם ילקוט שמעוני, מחולק למקטעים של כ-50 מילים בסדר הטקסט. לכל מקטע יש שני 'עדים': (1) <b>סגנון חזוי</b>, שהמסווג נותן לפי אוצר המילים והצירופים (משנה, הלכה, בבלי, אגדה וכו'); (2) <b>מקבילה</b>, הטקסט הדומה ביותר שנמצא בספרייה בחיפוש RWFS.","הצבעים מראים תמיד את הסגנון החזוי, אלא אם כתוב אחרת. אפשר ללחוץ על כל שורה, עמודה או בועה כדי לפתוח פירוט."], h:null},
+ metric:{t:"המדד בגרפים", w:["<b>קצב מעברים</b>: כמה פעמים לכל 1,000 מילים הסגנון מתחלף בין מקטע למקטע. קל לקריאה, ומתאים למה שרואים ברצועה.","<b>מדד התקבצות</b>: משווה את המעברים בפועל למספר המעברים אם אותם מקטעים היו מסודרים באקראי. 1 = כמו אקראי; נמוך מ-1 = הסגנונות באים בגושים."], h:"קצב: סופרים זוגות סמוכים עם סגנון שונה ומחלקים במספר המילים × 1,000. התקבצות: המספר 'הצפוי' מחושב בנוסחה מדויקת מתוך הרכב הסגנונות של היחידה (לא בסימולציה): (מספר הזוגות) × (1 − הסיכוי ששני מקטעים שנבחרו באקראי הם מאותו סגנון)."},
+ omit:{t:"רמזי גבול", w:["רמז אחד בילקוט יכול לכלול סוף של פרשה אחת ותחילת הבאה (או סוף של ספר והתחלת ספר אחר). כשהסימון פעיל, רמזי הגבול האלה מושמטים כדי שכל מקטע ישויך ליחידה אחת בלבד."], h:"הגבולות נלקחו מאינדקס ספריא (פרשות וספרים, ברמת 'רמז:פסקה'). הדאטה שלנו ברמת הרמז, ולכן רמז שמשותף לשתי יחידות מושמט משתיהן."},
+ merge:{t:"מיזוג יחידות קטנות", w:["יחידות עם מעט חומר (פחות מ-60 מקטעים) נותנות מדידה רועשת. לכן ממוזגות: מקץ+ויגש, ויקהל+פקודי, כי תבוא+נצבים+וילך; תרי עשר כיחידה אחת; עזרא+נחמיה; דברי הימים א+ב."], h:"אפשר לכבות את המיזוג ולראות את היחידות המקוריות. יחידה שנשארה קטנה מ-60 מקטעים מסומנת באפור ומוצגת בלי דירוג."},
+ legend:{t:"ששת הסגנונות והצבעים", w:["הסגנונות שהמסווג מכיר, לפי חלוקת ספרות חז\"ל. אותו צבע מייצג אותו סגנון בכל הדף.","דיוק המסווג על טקסטים שידוע מראש לאיזה סגנון הם שייכים (מתוך המאמר 'פילולוגיה דיגיטלית פרגמטית'): "+STY.map(k=>`${k} ${ACC[k]}%`).join(" · ")+"."], h:"המסווג הוא מודל לינארי 'מוסבר' שמחשב לכל מקטע את שכיחות המילים והצירופים של 2–3 מילים ומשווה אותה לשכיחות בכל אחד מששת הסגנונות. התוצאה: הסתברות לכל סגנון (הסכום 1); הסגנון החזוי הוא בעל ההסתברות הגבוהה. כשהמסווג שגוי, הטעות נוטה ליפול על סגנון קרוב (למשל אגדה ↔ תנחומא)."},
+ legendCls:{t:"רצועת cls (המקבילה)", w:["ברצועה הדקה בפירוט, הצבע הוא הסגנון של הטקסט הדומה ביותר שנמצא בספרייה (RWFS). אפור כהה = המקבילה הטובה ביותר היא חיבור שלא נמצא במפתח של חיבורים וסגנונות; אפור בהיר = ציון הדמיון נמוך מאוד."], h:"RWFS הוא חיפוש עמום בחלון נע: הוא מוצא את הפסקה הדומה ביותר, גם כשיש שינויים קלים. הסגנון של המקבילה נקבע לפי מפתח שמשייך כל חיבור לסגנון."},
+ tabs:{t:"שלוש התצוגות", w:["<b>מטריצה</b> – שורה לכל פרשה וספר, עם הרצועה שלו.","<b>רצועת התנ\"ך</b> – גרף עמודות אחד לפי סדר הילקוט.","<b>תמונת-על</b> – כל יחידה היא בועה לפי הרכב הסגנונות והמדד."], h:null},
+ mname:{t:"שם היחידה", w:["שם הפרשה או הספר. ליד השם: מספר המקטעים (כ-50 מילים כל אחד). יחידה ממוזגת מסומנת בשמות המרכיבים שלה."], h:"הסדר הוא סדר הילקוט עצמו: בנ\"ך הוא שונה מהסדר המקובל (למשל ירמיהו לפני ישעיהו)."},
+ mribbon:{t:"הרצועה של היחידה", w:["כל יחידה מוצגת כרצועה לאורך הטקסט. בכל נקודה הצבעים מוערמים לפי הסגנונות הנמצאים שם; בקטעים קצרים רואים מקטעים בודדים, בקטעים ארוכים רואים תערובת. אפשר לבחור בין אורך מנורמל (כל הרצועות באותו רוחב) לאורך אמיתי (לפי מספר המילים)."], h:"בכל עמודת פיקסלים מחשבים את חלקו של כל סגנון בין המקטעים שהעמודה מכסה (ללא משקל ביטחון). כשהיחידה קצרה מהרוחב, כל מקטע תופס כמה פיקסלים."},
+ mmode:{t:"אורך מנורמל או אמיתי", w:["<b>מנורמל</b>: כל הרצועות באותו רוחב, כדי להשוות הרכב. <b>אמיתי</b>: הרוחב לפי מספר המילים, כדי לראות כמה חומר יש בכל יחידה (תהילים תופס פי 40 מעובדיה)."], h:null},
+ msort:{t:"מיון", w:["אפשר למיין לפי סדר הילקוט, לפי המדד, לפי חלק החומר ההלכתי או לפי גודל. במיון אחר מהסדר הילקוטי נעלמות כותרות הקבוצות."], h:null},
+ mcomp:{t:"פס ההרכב", w:["חלקו של כל סגנון במילים של היחידה, לפי הסגנון החזוי."], h:"מסכמים את אורך המקטעים לפי הסגנון החזוי של כל אחד ומחלקים בסך המילים."},
+ mrate:{t:"קצב מעברים", w:["כמה פעמים לכל 1,000 מילים הצבע מתחלף בין מקטע למקטע. הטווח בסוגריים הוא טווח אי-ודאות של 95%."], h:"סופרים זוגות סמוכים של מקטעים בתוך היחידה שהסגנון החזוי שלהם שונה, ומחלקים במספר המילים × 1,000. טווח אי-הוודאות מחושב ב-300 דגימות חוזרות של רמזים שלמים מתוך היחידה (כך לא מתעלמים מהקשר בין מקטעים סמוכים)."},
+ moe:{t:"מדד התקבצות", w:["בפועל ÷ צפוי. מערבבים (בדמיון) את אותם מקטעים של היחידה באקראי ובודקים כמה מעברים היו. 1 = אין סדר, כמו אקראי; 0.5 = חצי מהמעברים האקראיים, כלומר הסגנונות באים בגושים.","המדד מנטרל את העובדה שיחידה שיש בה הרבה סגנונות שונים מתחלפת יותר גם במקרה."], h:"הצפוי = (מספר זוגות סמוכים) × (1 − Σ n_k(n_k−1) / (m(m−1))), כש-n_k הוא מספר המקטעים של סגנון k ו-m המספר הכולל. טווח אי-הוודאות מחושב בדגימה חוזרת של רמזים."},
+ mgrp:{t:"כותרות קבוצה", w:["התורה מחולקת לפי חומשים והנ\"ך לפי נביאים ראשונים, אחרונים, תרי עשר וכתובים."], h:null},
+ strip:{t:"רצועת התנ\"ך", w:["עמודה לכל יחידה בסדר הילקוט (מימין לשמאל). גובה העמודה הוא המדד שנבחר; הצבע הוא הסגנון הדומיננטי ביחידה; הקו הדק הוא טווח אי-ודאות של 95%. הקווים המקווקווים הם הממוצע של התורה ושל הנ\"ך."], h:"הממוצע מחושב על כל המקטעים של הקורפוס, כשזוגות סמוכים נספרים רק בתוך אותה יחידה."},
+ stripY:{t:"הציר האנכי", w:["לפי הבחירה בראש הדף: קצב המעברים לכל 1,000 מילים, או מדד ההתקבצות (בפועל ÷ צפוי)."], h:null},
+ stripBar:{t:"עמודה בגרף", w:["גובה = המדד; צבע = הסגנון עם החלק הגדול ביותר במילים; עמודה בהירה = יחידה קטנה (פחות מ-60 מקטעים), שהמדידה בה רועשת."], h:null},
+ stripUnits:{t:"פרשות או חומשים", w:["בתורה אפשר לראות כל פרשה בנפרד, או חמישה חומשים מסוכמים."], h:"חומש מחושב כמקבץ של כל מקטעי הפרשות שלו, בלי לספור זוגות שחוצים גבול פרשה."},
+ stripW:{t:"רוחב העמודות", w:["<b>שווה</b>: כל יחידה באותו רוחב. <b>לפי מילים</b>: רוחב העמודה לפי כמות החומר, כך שתהילים ותורה בולטים."], h:null},
+ scatter:{t:"תמונת-על", w:["כל בועה היא יחידה (פרשה או ספר). מיקום אופקי = חלק החומר ההלכתי-תלמודי; מיקום אנכי = המדד שנבחר; גודל הבועה = כמות המילים. אפשר לראות איפה יושבת התורה, איפה הנ\"ך, ואיפה כל פרשה חורגת."], h:null},
+ scatterX:{t:"הציר האופקי: הרכב הלכתי מול אגדי", w:["חלקם של הסגנונות ההלכתיים-תלמודיים (MT, MH, PT, BT) במילים של היחידה. 0% = אגדי לגמרי (MA ו-TYL); 100% = הלכתי לגמרי."], h:"חלק = (מילים של מקטעים שסגנונם החזוי MT, MH, PT או BT) ÷ כל המילים."},
+ scatterBubble:{t:"גודל וצבע הבועה", w:["שטח הבועה פרופורציוני למספר המילים. צבע אפור כהה = תורה, סגול = נ\"ך."], h:null},
+ scatterPooled:{t:"הסימונים הגדולים", w:["הצלבים הם ממוצע כל התורה וממוצע כל הנ\"ך (מחושבים על כל המקטעים, לא כממוצע של הבועות)."], h:null},
+ scatterLabels:{t:"שמות", w:["כברירת מחדל מוצגים שמות של היחידות הקיצוניות. אפשר להציג את כולן או להעביר עכבר על בועה."], h:null},
+ detail:{t:"פירוט יחידה", w:["הרצועה המלאה של היחידה שנבחרה, מקטע אחר מקטע. מעבר עכבר על מקטע מציג את הטקסט שלו, את ההסתברויות ואת המקבילה שנמצאה."], h:null},
+ dribbon:{t:"הרצועה העליונה", w:["כל פס הוא מקטע של כ-50 מילים. הצבע הוא הסגנון החזוי; עוצמת הצבע מבטאת את רמת הביטחון של המסווג (הצבע החיוור = פחות בטוח)."], h:"השקיפות = 0.5 + 0.5 × ההסתברות הגבוהה ביותר של המקטע."},
+ dcls:{t:"הרצועה התחתונה (cls)", w:["הסגנון של הטקסט הדומה ביותר שנמצא בספרייה. כשהרצועות העליונה והתחתונה מסכימות, שני העדים תומכים זה בזה."], h:null},
+ dstats:{t:"מספרי היחידה", w:["<b>קצב</b> ו-<b>התקבצות</b> כמו בטבלה. <b>ללא מקבילה</b> = חלק המקטעים שלא נמצאה להם מקבילה בקבוצת המפתח. <b>ביטחון ממוצע</b> = ההסתברות הגבוהה של המסווג, בממוצע. ביטחון נמוך מגדיל את הסיכוי למעברים מקריים."], h:null}
+};
+
+/* =============== state & helpers =============== */
+const G = { metric:"rate", omit:true, merge:true, tab:"matrix", mmode:"norm", msort:"canon", stripUnits:"parasha", stripW:"equal", labels:"extremes" };
+let DATA, IDX, UNITS = [], CH = {}, SEL = null, rngSeed = 12345;
+const $ = (s, r=document) => r.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const h = (tag, attrs={}, ...kids) => { const e=document.createElement(tag); for(const[k,v] of Object.entries(attrs)){ if(k==="text") e.textContent=v; else if(k.startsWith("on")) e.addEventListener(k.slice(2),v); else e.setAttribute(k,v);} kids.flat().forEach(c=>e.append(c)); return e; };
+const sv = (tag, attrs={}, ...kids) => { const e=document.createElementNS(NS,tag); for(const[k,v] of Object.entries(attrs)) e.setAttribute(k,v); kids.flat().forEach(c=>e.append(c)); return e; };
+const fmt = n => Number(n).toLocaleString("he-IL");
+const col = k => `var(--${k})`;
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue("--"+n).trim();
+function rnd(){ rngSeed = (rngSeed*1664525 + 1013904223) >>> 0; return rngSeed/4294967296; }
+
+/* ----- help layer ----- */
+function helpBtn(key){
+  const b = h("button",{class:"q",type:"button","aria-label":"עזרה: "+HELP[key].t,text:"?"});
+  b.addEventListener("click", e => { e.stopPropagation(); openPop(key, b); });
+  return b;
+}
+function attachHelp(el, key){ el.append(helpBtn(key)); return el; }
+function openPop(key, anchor){
+  const H = HELP[key], pop = $("#pop"); if(pop.dataset.key===key && pop.style.display==="block"){ closePop(); return; }
+  pop.replaceChildren(h("h4",{text:H.t}), ...H.w.map(t => { const p=h("p"); p.innerHTML = t; return p; }));   // help strings are our own static text
+  if(H.h){ const d=h("details",{}, h("summary",{text:"איך זה מחושב"}), h("p",{text:H.h})); pop.append(d); }
+  pop.dataset.key = key; pop.style.display = "block";
+  const r = anchor.getBoundingClientRect(), w = pop.offsetWidth, hh = pop.offsetHeight;
+  let x = r.left + r.width/2 - w/2, y = r.bottom + 8;
+  x = Math.max(8, Math.min(innerWidth - w - 8, x)); if(y + hh > innerHeight - 8) y = Math.max(8, r.top - hh - 8);
+  pop.style.left = x+"px"; pop.style.top = y+"px";
+}
+function closePop(){ const p=$("#pop"); p.style.display="none"; p.dataset.key=""; }
+document.addEventListener("click", e => { if(!e.target.closest("#pop")) closePop(); });
+document.addEventListener("keydown", e => { if(e.key==="Escape") closePop(); });
+function titled(text, key, tag="h2"){ const t = h(tag,{}, h("span",{text})); t.append(helpBtn(key)); return t; }
+
+/* =============== data prep =============== */
+async function boot(){
+  try { const r = await fetch("data/yalkut_chunks.json"); if(!r.ok) throw new Error(r.status); init(await r.json()); }
+  catch(e){ $("#status").textContent=""; $("#drop").classList.remove("hide"); }
+}
+$("#file").addEventListener("change", ev => readFile(ev.target.files[0]));
+const drop = $("#drop");
+drop.addEventListener("dragover", e => { e.preventDefault(); });
+drop.addEventListener("drop", e => { e.preventDefault(); readFile(e.dataTransfer.files[0]); });
+function readFile(f){ if(!f) return; $("#status").textContent="קורא קובץ…"; const r=new FileReader(); r.onload=()=>{ try{ init(JSON.parse(r.result)); }catch(e){ $("#status").textContent="קובץ לא תקין: "+e.message; } }; r.readAsText(f); }
+
+function init(d){
+  DATA = d; IDX = d.index;
+  if(!IDX){ $("#status").textContent="חסר אינדקס בקובץ – הריצו מחדש build_data.py"; return; }
+  for(const c of ["T","N"]){
+    const o = d[c], n = o.n; const cum = STY.map(()=>new Int32Array(n+1)), cw = new Int32Array(n+1);
+    for(let i=0;i<n;i++){ for(let k=0;k<6;k++) cum[k][i+1] = cum[k][i] + (o.pred[i]===k?1:0); cw[i+1] = cw[i] + o.len[i]; }
+    CH[c] = { n, remez:Int32Array.from(o.remez), len:Int32Array.from(o.len), pred:Int32Array.from(o.pred), cls:Int32Array.from(o.cls), p:o.p,
+              maxp:Float32Array.from(o.p.map(p=>Math.max(...p)/1000)), cum, cw, text:o.text, doc:o.doc, score:o.score };
+  }
+  $("#status").classList.add("hide"); $("#app").classList.remove("hide");
+  buildChrome(); rebuild();
+}
+function buildChrome(){
+  $("#h-main").append(helpBtn("main"));
+  $("#q-metric").append(helpBtn("metric")); $("#q-omit").append(helpBtn("omit")); $("#q-merge").append(helpBtn("merge"));
+  $("#metric").addEventListener("change", e => { G.metric=e.target.value; render(); });
+  $("#omit").addEventListener("change", e => { G.omit=e.target.checked; rebuild(); });
+  $("#merge").addEventListener("change", e => { G.merge=e.target.checked; rebuild(); });
+  $("#theme").addEventListener("click", () => { const r=document.documentElement, dark=r.dataset.theme ? r.dataset.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark?"light":"dark"; render(); });
+  const L = $("#legend"); L.replaceChildren();
+  for(const k of STY){ const sw=h("span",{class:"sw"}); sw.style.background=col(k); L.append(h("span",{class:"it"}, sw, h("span",{text:`${k} – ${LABEL[k]}`}))); }
+  L.append(helpBtn("legend"));
+  const tabs = $("#tabs"); tabs.replaceChildren();
+  for(const [id,t] of [["matrix","מטריצה"],["strip","רצועת התנ\"ך"],["scatter","תמונת-על"]]){
+    const b = h("button",{class:"btn"+(G.tab===id?" on":""),type:"button",text:t}); b.addEventListener("click", () => { G.tab=id; buildChrome2(); render(); }); b.dataset.id=id; tabs.append(b);
+  }
+  tabs.append(helpBtn("tabs"));
+}
+function buildChrome2(){ document.querySelectorAll("#tabs .btn").forEach(b => b.classList.toggle("on", b.dataset.id===G.tab)); }
+
+/* =============== metrics =============== */
+function groupsFor(c, slices){            // per-remez groups: pairs are assigned to the remez of their first chunk
+  const D = CH[c], map = new Map(); const out = [];
+  for(const [s,e] of slices){
+    for(let i=s;i<e;i++){
+      const r = D.remez[i]; let g = map.get(r);
+      if(!g){ g = { sw:0, pairs:0, words:0, cnt:new Int32Array(6) }; map.set(r,g); out.push(g); }
+      g.words += D.len[i]; g.cnt[D.pred[i]]++;
+      if(i+1<e){ g.pairs++; if(D.pred[i+1]!==D.pred[i]) g.sw++; }
+    }
+  }
+  return out;
+}
+function expected(pairs, cnt){ let m=0, s=0; for(let k=0;k<6;k++){ m+=cnt[k]; s+=cnt[k]*(cnt[k]-1); } return m>1 ? pairs*(1 - s/(m*(m-1))) : 0; }
+function metrics(c, slices){
+  const D = CH[c], gs = groupsFor(c, slices);
+  let sw=0, pairs=0, words=0; const cnt = new Int32Array(6), wsh = new Float64Array(6);
+  let nCh=0, unmatched=0, conf=0;
+  for(const [s,e] of slices) for(let i=s;i<e;i++){ nCh++; wsh[D.pred[i]] += D.len[i]; if(D.cls[i]<0) unmatched++; conf += D.maxp[i]; }
+  for(const g of gs){ sw+=g.sw; pairs+=g.pairs; words+=g.words; for(let k=0;k<6;k++) cnt[k]+=g.cnt[k]; }
+  const E = expected(pairs, cnt), rate = words? sw/words*1000 : 0, oe = E? sw/E : NaN;
+  // cluster bootstrap over remazim
+  const B = 300, rs = [], os = [], G_ = gs.length;
+  if(G_ >= 5){
+    for(let b=0;b<B;b++){
+      let s2=0,p2=0,w2=0; const c2=new Int32Array(6);
+      for(let j=0;j<G_;j++){ const g = gs[(rnd()*G_)|0]; s2+=g.sw; p2+=g.pairs; w2+=g.words; for(let k=0;k<6;k++) c2[k]+=g.cnt[k]; }
+      rs.push(w2? s2/w2*1000 : 0); const e2 = expected(p2,c2); if(e2) os.push(s2/e2);
+    }
+    rs.sort((a,b)=>a-b); os.sort((a,b)=>a-b);
+  }
+  const q = (a,p) => a.length ? a[Math.min(a.length-1, Math.max(0, Math.round(p*(a.length-1))))] : NaN;
+  const share = Array.from(wsh, v => words? v/(words) : 0);
+  const law = share[0]+share[1]+share[2]+share[3];
+  let dom = 0; for(let k=1;k<6;k++) if(share[k]>share[dom]) dom=k;
+  return { n:nCh, words, sw, pairs, E, rate, oe, rateLo:q(rs,.025), rateHi:q(rs,.975), oeLo:q(os,.025), oeHi:q(os,.975),
+           share, law, dom, unmatched: nCh? unmatched/nCh : 0, conf: nCh? conf/nCh : 0, rateE: words? E/words*1000 : 0 };
+}
+
+/* =============== units =============== */
+function sliceFor(c, lo, hi){ const r = CH[c].remez; let a=0,b=r.length; while(a<b){ const m=(a+b)>>1; if(r[m]<lo) a=m+1; else b=m; } const s=a; a=s; b=r.length; while(a<b){ const m=(a+b)>>1; if(r[m]<=hi) a=m+1; else b=m; } return [s, a]; }
+function buildUnits(){
+  UNITS = [];
+  const secs = {T:[...IDX.T.sections].sort((a,b)=>a.from[0]-b.from[0]||a.from[1]-b.from[1]), N:[...IDX.N.sections].sort((a,b)=>a.from[0]-b.from[0]||a.from[1]-b.from[1])};
+  for(const c of ["T","N"]){
+    const byName = new Map(secs[c].map((u,i)=>[u.name,{u,i}]));
+    const used = new Set(); const items = [];
+    const groupOf = (name, i) => c==="T" ? "תורה · " + TORAH_CH.find(([n,a,b]) => i>=a && i<b)[0] : NACH_GROUPS.find(([g,l]) => l.includes(name))[0];
+    const merges = G.merge ? MERGES[c] : [];
+    for(const u of secs[c]){
+      const nm = u.name; if(used.has(nm)) continue;
+      const ml = merges.find(m => m.includes(nm));
+      const parts = ml ? ml.filter(x => byName.has(x)).sort((a,b)=>byName.get(a).i-byName.get(b).i) : [nm];
+      parts.forEach(p => used.add(p));
+      const first = byName.get(parts[0]).u, last = byName.get(parts[parts.length-1]).u;
+      let lo = first.from[0], hi = last.to[0];
+      if(G.omit){ if(first.shared_start) lo++; if(last.shared_end) hi--; }
+      const sl = sliceFor(c, lo, hi);
+      const label = parts.length===1 ? nm : (MERGE_LABEL.get(ml.join("|")) || parts.join("–"));
+      items.push({ corpus:c, name:label, parts, group:groupOf(nm, byName.get(nm).i), idx:byName.get(parts[0]).i, slices:[sl], lo, hi });
+    }
+    for(const it of items){ if(it.slices[0][1] - it.slices[0][0] < 1) { it.empty = true; continue; } Object.assign(it, metrics(c, it.slices)); it.small = it.n < MIN_N; }
+    UNITS.push(...items.filter(x=>!x.empty));
+  }
+}
+function pooled(units){      // pooled metrics over several units (adjacency only inside each unit)
+  const c = units[0].corpus; const sl = []; units.forEach(u => sl.push(...u.slices));
+  return metrics(c, sl);
+}
+function stripItems(){
+  if(G.stripUnits==="parasha") return UNITS;
+  const out = [];
+  for(const [name] of TORAH_CH){ const us = UNITS.filter(u => u.corpus==="T" && u.group==="תורה · "+name); const m = pooled(us); out.push({ corpus:"T", name, group:"תורה", slices:us.flatMap(u=>u.slices), parts:[name], ...m, small:false, chumash:true }); }
+  return [...out, ...UNITS.filter(u=>u.corpus==="N")];
+}
+function rebuild(){ buildUnits(); SEL = null; render(); }
+
+/* =============== rendering: top level =============== */
+function render(){
+  const v = $("#view"); v.replaceChildren();
+  if(G.tab==="matrix") renderMatrix(v); else if(G.tab==="strip") renderStrip(v); else renderScatter(v);
+  renderDetail();
+}
+const val = u => G.metric==="rate" ? u.rate : u.oe;
+const valLo = u => G.metric==="rate" ? u.rateLo : u.oeLo, valHi = u => G.metric==="rate" ? u.rateHi : u.oeHi;
+const metricName = () => G.metric==="rate" ? "מעברי סגנון לכל 1,000 מילים" : "מדד התקבצות (בפועל ÷ צפוי)";
+const f1 = x => Number.isFinite(x) ? x.toFixed(1) : "—", f2 = x => Number.isFinite(x) ? x.toFixed(2) : "—";
+
+function unitTip(ev, u){
+  const tip = $("#tip"); tip.replaceChildren(h("div",{class:"big",text:u.name}), h("div",{class:"note",text:`${u.group} · ${fmt(u.n)} מקטעים · ${fmt(u.words)} מילים`}),
+    h("div",{text:`קצב: ${f1(u.rate)} [${f1(u.rateLo)}–${f1(u.rateHi)}]`}), h("div",{text:`התקבצות: ${f2(u.oe)} [${f2(u.oeLo)}–${f2(u.oeHi)}]`}),
+    h("div",{class:"note",text:`הלכתי-תלמודי ${(u.law*100).toFixed(0)}% · ללא מקבילה ${(u.unmatched*100).toFixed(0)}% · ביטחון ממוצע ${(u.conf*100).toFixed(0)}%`}));
+  STY.map((k,i)=>[k,i]).sort((a,b)=>u.share[b[1]]-u.share[a[1]]).slice(0,4).forEach(([k,i]) => { const line=h("div",{class:"pr"}); const key=h("i"); key.style.background=col(k); line.append(key,h("span",{text:`${k} ${(u.share[i]*100).toFixed(0)}%`})); tip.append(line); });
+  if(u.small) tip.append(h("div",{class:"note",text:"יחידה קטנה: המדידה רועשת"}));
+  placeTip(ev);
+}
+function placeTip(ev){ const tip=$("#tip"); tip.style.display="block"; const w=tip.offsetWidth, hh=tip.offsetHeight; let x=ev.clientX+14, y=ev.clientY+16; if(x+w>innerWidth-8) x=ev.clientX-w-14; if(y+hh>innerHeight-8) y=ev.clientY-hh-14; tip.style.left=Math.max(4,x)+"px"; tip.style.top=Math.max(4,y)+"px"; }
+const hideTip = () => { $("#tip").style.display="none"; };
+
+/* =============== view 1: matrix =============== */
+function renderMatrix(root){
+  const card = h("div",{class:"card"});
+  const ctrl = h("div",{class:"row",style:"margin-bottom:8px"});
+  const sm = h("select"); [["norm","אורך מנורמל"],["real","אורך אמיתי"]].forEach(([v,t])=>sm.append(h("option",{value:v,text:t}))); sm.value=G.mmode; sm.addEventListener("change",()=>{G.mmode=sm.value; render();});
+  const ss = h("select"); [["canon","סדר הילקוט"],["metric","לפי המדד"],["law","לפי חלק הלכתי"],["size","לפי גודל"]].forEach(([v,t])=>ss.append(h("option",{value:v,text:t}))); ss.value=G.msort; ss.addEventListener("change",()=>{G.msort=ss.value; render();});
+  ctrl.append(h("label",{},"רצועות: ",sm,helpBtn("mmode")), h("label",{},"מיון: ",ss,helpBtn("msort")));
+  card.append(titled("מטריצת כל הפרשות והספרים","mgrp","h2"), ctrl);
+  const head = h("div",{class:"mhead"});
+  const hc = (txt,key) => { const d=h("div",{}, h("span",{text:txt})); d.append(helpBtn(key)); return d; };
+  head.append(hc("יחידה","mname"), hc("הרצועה (סגנון לאורך הטקסט)","mribbon"), hc("הרכב","mcomp"), hc("קצב מעברים","mrate"), hc("התקבצות","moe"));
+  card.append(head);
+  let list = [...UNITS];
+  if(G.msort==="metric") list.sort((a,b)=>val(b)-val(a)); else if(G.msort==="law") list.sort((a,b)=>b.law-a.law); else if(G.msort==="size") list.sort((a,b)=>b.words-a.words);
+  const wmax = Math.max(...list.map(u=>u.words)), rmax = Math.max(...list.map(u=>u.rateHi||u.rate)), canvases = [];
+  const ribW = Math.max(240, Math.min(620, (root.clientWidth||1100) - 172 - 118 - 150 - 128 - 60 - 40));
+  let lastG = null;
+  for(const u of list){
+    if(G.msort==="canon" && u.group!==lastG){ lastG=u.group; card.append(attachHelp(h("div",{class:"mgrp"}, h("span",{text:u.group})), "mgrp")); }
+    const row = h("div",{class:"mrow"+(SEL===u?" sel":"")});
+    const nm = h("div",{class:"nm",title:u.name}, h("span",{text:u.name}), h("small",{text:`${fmt(u.n)}${u.small?" · קטן":""}`}));
+    const wpx = G.mmode==="norm" ? ribW : Math.max(3, Math.round(u.words/wmax*ribW));
+    const cv = h("canvas"); cv.style.width = wpx+"px"; cv.style.height = "22px"; canvases.push([cv,u,wpx]);
+    const rc = h("div",{style:"direction:ltr;display:flex;justify-content:"+(G.mmode==="norm"?"stretch":"flex-end")}, cv);
+    const cb = h("div",{class:"cbar"}); STY.forEach((k,i)=>{ if(u.share[i]>0){ const d=h("div",{title:`${k} ${(u.share[i]*100).toFixed(0)}%`}); d.style.flex=String(u.share[i]); d.style.background=col(k); cb.append(d); } });
+    const rv = h("div",{class:"mval"}, h("small",{text:`[${f1(u.rateLo)}–${f1(u.rateHi)}]`}), h("span",{text:f1(u.rate)}), (()=>{ const b=h("div",{class:"bar"}); b.style.width=Math.round(u.rate/rmax*46)+"px"; return b; })());
+    const ov = h("div",{class:"mval"}, h("small",{text:`[${f2(u.oeLo)}–${f2(u.oeHi)}]`}), h("span",{text:f2(u.oe)}), (()=>{ const b=h("div",{class:"bar"}); b.style.width=Math.round(Math.min(1.2,u.oe)/1.2*40)+"px"; return b; })());
+    if(u.small){ row.style.opacity=".6"; }
+    row.append(nm, rc, cb, rv, ov);
+    row.addEventListener("click", () => { SEL=u; render(); $("#detail").scrollIntoView({behavior:"smooth",block:"nearest"}); });
+    row.addEventListener("pointermove", ev => unitTip(ev,u)); row.addEventListener("pointerleave", hideTip);
+    card.append(row);
+  }
+  root.append(card);
+  requestAnimationFrame(() => canvases.forEach(([cv,u,w]) => drawStack(cv,u,w)));
+}
+function drawStack(cv, u, wpx){
+  const dpr = devicePixelRatio||1, H=22; cv.width = Math.round(wpx*dpr); cv.height = Math.round(H*dpr);
+  const ctx = cv.getContext("2d"); ctx.scale(dpr,dpr);
+  const D = CH[u.corpus], [s,e] = u.slices[0], n = e-s;
+  const colors = STY.map(k => cssv(k)); const frac = (k,t) => { const i=Math.floor(t); const base = D.cum[k][Math.min(i, D.n)]; const nxt = i<D.n ? (D.pred[i]===k?1:0) : 0; return base + (t-i)*nxt; };
+  const root = document.documentElement; ctx.fillStyle = cssv("surface"); ctx.fillRect(0,0,wpx,H);
+  for(let x=0;x<wpx;x++){
+    const a = s + n*x/wpx, b = s + n*(x+1)/wpx; let y = H;
+    const tot = b-a; if(tot<=0) continue;
+    for(let k=0;k<6;k++){ const sh = (frac(k,b)-frac(k,a))/tot; if(sh<=0) continue; const hh = sh*H; ctx.fillStyle = colors[k]; ctx.fillRect(x, y-hh, 1.02, hh); y -= hh; }
+  }
+}
+
+/* =============== view 2: strip =============== */
+function renderStrip(root){
+  const card = h("div",{class:"card"});
+  const ctrl = h("div",{class:"row",style:"margin-bottom:6px"});
+  const su = h("select"); [["parasha","תורה לפי פרשות"],["chumash","תורה לפי חומשים"]].forEach(([v,t])=>su.append(h("option",{value:v,text:t}))); su.value=G.stripUnits; su.addEventListener("change",()=>{G.stripUnits=su.value; render();});
+  const sw_ = h("select"); [["equal","רוחב שווה"],["words","רוחב לפי מילים"]].forEach(([v,t])=>sw_.append(h("option",{value:v,text:t}))); sw_.value=G.stripW; sw_.addEventListener("change",()=>{G.stripW=sw_.value; render();});
+  ctrl.append(h("label",{},su,helpBtn("stripUnits")), h("label",{},sw_,helpBtn("stripW")), h("span",{class:"note",text:"לחיצה על עמודה פותחת פירוט"}));
+  card.append(titled("רצועת התנ\"ך – "+metricName(),"strip","h2"), ctrl);
+  const items = stripItems(), W = Math.max(700, (root.clientWidth||1200)-32), M = {l:44,r:10,t:46,b:116}, H = 446, pw = W-M.l-M.r, ph = H-M.t-M.b;
+  const vmax = Math.max(...items.map(u => valHi(u)||val(u)))*1.08, y = v => M.t + ph*(1 - v/vmax);
+  const wts = items.map(u => G.stripW==="equal" ? 1 : Math.max(0.35, u.words/ (items.reduce((a,b)=>a+b.words,0)/items.length)));
+  const tot = wts.reduce((a,b)=>a+b,0), gap = 3; const unit = (pw - gap*(items.length-1)) / tot;
+  const svg = sv("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,style:"direction:ltr",role:"img","aria-label":"רצועת התנ\"ך"});
+  for(let t=0;t<=vmax;t+= (G.metric==="rate"?2:0.2)){ svg.append(sv("line",{x1:M.l,x2:W-M.r,y1:y(t),y2:y(t),stroke:"var(--grid)"}), sv("text",{x:M.l-6,y:y(t)+4,"text-anchor":"end"},document.createTextNode(G.metric==="rate"?String(Math.round(t)):t.toFixed(1)))); }
+  if(G.metric==="oe") svg.append(sv("line",{x1:M.l,x2:W-M.r,y1:y(1),y2:y(1),stroke:"var(--base)","stroke-dasharray":"4 3"}), sv("text",{x:W-M.r,y:y(1)-3,"text-anchor":"end"},document.createTextNode("1 = כמו אקראי")));
+  // bars (right-to-left = Yalkut order)
+  let xr = W - M.r, lastGroup = null, gIdx = 0; const pos = [];
+  items.forEach((u,i) => {
+    const w = wts[i]*unit, x0 = xr - w; pos.push([x0,xr,u]);
+    const hh = Math.max(1, ph - (y(val(u)) - M.t));
+    const bar = sv("rect",{x:x0,y:y(val(u)),width:Math.max(1,w),height:hh,rx:2,fill:col(STY[u.dom]),"fill-opacity":u.small?.35:.92,style:"cursor:pointer"});
+    if(SEL && SEL.name===u.name && SEL.corpus===u.corpus) bar.setAttribute("stroke","var(--ink)");
+    const cx = x0 + w/2; if(Number.isFinite(valLo(u))) svg.append(sv("line",{x1:cx,x2:cx,y1:y(valLo(u)),y2:y(valHi(u)),stroke:"var(--ink2)","stroke-width":1.2}));
+    bar.addEventListener("pointermove", ev => unitTip(ev,u)); bar.addEventListener("pointerleave", hideTip); bar.addEventListener("click", () => { SEL=u; render(); $("#detail").scrollIntoView({behavior:"smooth",block:"nearest"}); });
+    svg.append(bar);
+    const lab = sv("text",{x:cx+3,y:H-M.b+10,transform:`rotate(-90 ${cx+3} ${H-M.b+10})`,"text-anchor":"end",class:"lab"}); lab.append(document.createTextNode(u.name)); svg.append(lab);
+    if(u.group!==lastGroup){ if(lastGroup!==null){ svg.append(sv("line",{x1:xr+gap/2,x2:xr+gap/2,y1:M.t-4,y2:H-M.b+6,stroke:"var(--base)","stroke-dasharray":"2 3"})); } lastGroup=u.group; const gt = sv("text",{x:xr,y:M.t-12-(gIdx++%2)*13,"text-anchor":"end",class:"lab",style:"paint-order:stroke;stroke:var(--surface);stroke-width:3px"}); gt.append(document.createTextNode(u.group)); svg.append(gt); }
+    xr = x0 - gap;
+  });
+  // pooled corpus lines
+  const tp = pooled(UNITS.filter(u=>u.corpus==="T")), np = pooled(UNITS.filter(u=>u.corpus==="N")), pv = m => G.metric==="rate"? m.rate : m.oe;
+  const tItems = pos.filter(p=>p[2].corpus==="T"), nItems = pos.filter(p=>p[2].corpus==="N");
+  [[tItems,tp,"ממוצע תורה"],[nItems,np,"ממוצע נ\"ך"]].forEach(([it,m,t]) => { if(!it.length) return; const xa = Math.min(...it.map(p=>p[0])), xb = Math.max(...it.map(p=>p[1])), yy = y(pv(m));
+    svg.append(sv("line",{x1:xa,x2:xb,y1:yy,y2:yy,stroke:"var(--ink)","stroke-width":1.4,"stroke-dasharray":"6 4"}), sv("text",{x:xb,y:yy-5,"text-anchor":"end",class:"lab",style:"font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px"},document.createTextNode(`${t} ${G.metric==="rate"?f1(pv(m)):f2(pv(m))}`))); });
+  svg.append(sv("text",{x:6,y:14,class:"lab"},document.createTextNode(metricName())));
+  card.append(svg);
+  const note = h("div",{class:"row",style:"margin-top:4px"}, h("span",{class:"note",text:"גובה = המדד · צבע = הסגנון הדומיננטי · קו דק = טווח אי-ודאות 95% · עמודה בהירה = יחידה קטנה"}), helpBtn("stripBar"), helpBtn("stripY"));
+  card.append(note); root.append(card);
+}
+
+/* =============== view 3: scatter =============== */
+function renderScatter(root){
+  const card = h("div",{class:"card"});
+  const ctrl = h("div",{class:"row",style:"margin-bottom:6px"});
+  const sl = h("select"); [["extremes","שמות: הקיצוניות"],["all","שמות: כולן"],["none","בלי שמות"]].forEach(([v,t])=>sl.append(h("option",{value:v,text:t}))); sl.value=G.labels; sl.addEventListener("change",()=>{G.labels=sl.value; render();});
+  ctrl.append(h("label",{},sl,helpBtn("scatterLabels")), h("span",{class:"note",text:"שטח בועה = מילים · אפור = תורה · סגול = נ\"ך"}), helpBtn("scatterBubble"), helpBtn("scatterPooled"));
+  card.append(titled("תמונת-על: הרכב הלכתי–אגדי מול "+metricName(),"scatter","h2"), ctrl);
+  const W = Math.max(700,(root.clientWidth||1200)-32), H = 560, M = {l:56,r:20,t:14,b:56}, pw=W-M.l-M.r, ph=H-M.t-M.b;
+  const vmax = Math.max(...UNITS.map(u=>valHi(u)||val(u)))*1.06, vmin = G.metric==="rate" ? 0 : 0;
+  const X = v => M.l + pw*v, Y = v => M.t + ph*(1-(v-vmin)/(vmax-vmin));
+  const svg = sv("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,style:"direction:ltr",role:"img","aria-label":"תמונת-על"});
+  for(let t=0;t<=vmax;t+=(G.metric==="rate"?2:0.2)) svg.append(sv("line",{x1:M.l,x2:W-M.r,y1:Y(t),y2:Y(t),stroke:"var(--grid)"}), sv("text",{x:M.l-6,y:Y(t)+4,"text-anchor":"end"},document.createTextNode(G.metric==="rate"?String(Math.round(t)):t.toFixed(1))));
+  for(let t=0;t<=1.001;t+=0.2) svg.append(sv("line",{x1:X(t),x2:X(t),y1:M.t,y2:H-M.b,stroke:"var(--grid)"}), sv("text",{x:X(t),y:H-M.b+16,"text-anchor":"middle"},document.createTextNode(Math.round(t*100)+"%")));
+  svg.append(sv("text",{x:M.l+pw/2,y:H-8,"text-anchor":"middle",class:"lab"},document.createTextNode("חלק החומר ההלכתי-תלמודי (MT+MH+PT+BT)")),
+             sv("text",{x:M.l,y:H-8,"text-anchor":"start",class:"lab"},document.createTextNode("אגדי")), sv("text",{x:W-M.r,y:H-8,"text-anchor":"end",class:"lab"},document.createTextNode("הלכתי")));
+  const yt = sv("text",{x:14,y:M.t+ph/2,transform:`rotate(-90 14 ${M.t+ph/2})`,"text-anchor":"middle",class:"lab"}); yt.append(document.createTextNode(metricName())); svg.append(yt);
+  if(G.metric==="oe") svg.append(sv("line",{x1:M.l,x2:W-M.r,y1:Y(1),y2:Y(1),stroke:"var(--base)","stroke-dasharray":"4 3"}));
+  const maxW = Math.max(...UNITS.map(u=>u.words)), rad = u => 4 + 22*Math.sqrt(u.words/maxW);
+  const ranked = [...UNITS].filter(u=>!u.small).sort((a,b)=>val(a)-val(b)); const ext = new Set([...ranked.slice(0,5), ...ranked.slice(-5), ...[...UNITS].sort((a,b)=>b.words-a.words).slice(0,3)]);
+  [...UNITS].sort((a,b)=>b.words-a.words).forEach(u => {
+    const cx = X(u.law), cy = Y(val(u));
+    const c = sv("circle",{cx,cy,r:rad(u),fill:col(u.corpus==="T"?"torah":"nach"),"fill-opacity":u.small?.25:.55,stroke:col(u.corpus==="T"?"torah":"nach"),"stroke-width":SEL===u?2.5:1,style:"cursor:pointer"});
+    c.addEventListener("pointermove", ev => unitTip(ev,u)); c.addEventListener("pointerleave", hideTip); c.addEventListener("click", () => { SEL=u; render(); $("#detail").scrollIntoView({behavior:"smooth",block:"nearest"}); });
+    svg.append(c);
+    if(G.labels==="all" || (G.labels==="extremes" && (ext.has(u)||SEL===u))){ const left = cx > W*0.86; const t = sv("text",{x:left? cx-rad(u)-3 : cx+rad(u)+3,y:cy+4,"text-anchor":left?"end":"start",class:"lab",style:"paint-order:stroke;stroke:var(--surface);stroke-width:3px"}); t.append(document.createTextNode(u.name)); t.style.pointerEvents="none"; svg.append(t); }
+  });
+  [["T","תורה (ממוצע)"],["N","נ\"ך (ממוצע)"]].forEach(([c,t]) => { const m = pooled(UNITS.filter(u=>u.corpus===c)); const cx=X(m.law), cy=Y(G.metric==="rate"?m.rate:m.oe), k=9;
+    svg.append(sv("path",{d:`M${cx-k},${cy-k}L${cx+k},${cy+k}M${cx-k},${cy+k}L${cx+k},${cy-k}`,stroke:"var(--ink)","stroke-width":2.4})); const tt=sv("text",{x:cx+k+4,y:cy-8,class:"lab",style:"font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px"}); tt.append(document.createTextNode(t)); svg.append(tt); });
+  card.append(svg); root.append(card);
+}
+
+/* =============== detail card =============== */
+function renderDetail(){
+  const box = $("#detail"); if(!SEL){ box.classList.add("hide"); return; }
+  box.classList.remove("hide"); box.replaceChildren();
+  const u = SEL, D = CH[u.corpus];
+  box.append(titled("פירוט: "+u.name,"detail","h2"));
+  const W = Math.max(600,(box.clientWidth||1100)-32), padL=6, padR=6, Hp=44, Hc=14, y1=4, y2=y1+Hp+5, yAx=y2+Hc+6, H=yAx+30;
+  const idx = []; u.slices.forEach(([s,e]) => { for(let i=s;i<e;i++) idx.push(i); });
+  const cum = [0]; idx.forEach(i => cum.push(cum[cum.length-1]+D.len[i])); const tot = cum[cum.length-1], unit = (W-padL-padR)/tot;
+  const svg = sv("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,style:"direction:ltr"});
+  const g1=sv("g"), g2=sv("g");
+  idx.forEach((i,j) => { const x = W-padR-(cum[j]+D.len[i])*unit, w = Math.max(.6,D.len[i]*unit+.15), k=STY[D.pred[i]], c=D.cls[i];
+    g1.append(sv("rect",{x:x.toFixed(2),y:y1,width:w.toFixed(2),height:Hp,fill:col(k),"fill-opacity":(.5+.5*D.maxp[i]).toFixed(2)}));
+    g2.append(sv("rect",{x:x.toFixed(2),y:y2,width:w.toFixed(2),height:Hc,fill:c>=0?col(STY[c]):col(c===-1?"g1":"g2")})); });
+  svg.append(g1,g2, sv("line",{x1:padL,x2:W-padR,y1:yAx,y2:yAx,stroke:"var(--base)"}));
+  const step = (()=>{ const raw = tot/((W-padL-padR)/90), pw = Math.pow(10,Math.floor(Math.log10(Math.max(raw,1)))); for(const m of [1,2,5,10]) if(m*pw>=raw) return m*pw; return 10*pw; })();
+  for(let t=0;t<=tot;t+=step){ const x = W-padR-t*unit; svg.append(sv("line",{x1:x,x2:x,y1:yAx,y2:yAx+4,stroke:"var(--base)"}), sv("text",{x,y:yAx+16,"text-anchor":"middle"},document.createTextNode(fmt(t)))); }
+  svg.append(sv("text",{x:W-padR,y:yAx+28,"text-anchor":"end"},document.createTextNode("מילים מתחילת היחידה")));
+  const cross = sv("line",{y1:y1-2,y2:y2+Hc+2,stroke:"var(--ink)",style:"display:none"}); svg.append(cross);
+  svg.addEventListener("pointermove", ev => { const r=svg.getBoundingClientRect(), t=(W-padR-(ev.clientX-r.left))/unit; let a=0,b=idx.length-1; while(a<b){ const m=(a+b+1)>>1; if(cum[m]<=t) a=m; else b=m-1; }
+    const i = idx[a], xc = W-padR-(cum[a]+D.len[i]/2)*unit; cross.setAttribute("x1",xc); cross.setAttribute("x2",xc); cross.style.display=""; chunkTip(ev, u.corpus, i); });
+  svg.addEventListener("pointerleave", () => { cross.style.display="none"; hideTip(); });
+  const cap = h("div",{class:"row",style:"margin:2px 0"}, h("span",{class:"note",text:"עליונה: סגנון חזוי (עוצמה = ביטחון) · תחתונה: סגנון המקבילה (cls)"}), helpBtn("dribbon"), helpBtn("dcls"));
+  box.append(cap, svg);
+  const st = h("div",{class:"stats"}); const it = (v,l,k) => { const s=h("span",{text:l}); if(k) s.append(helpBtn(k)); return h("div",{class:"stat"}, h("b",{text:v}), s); };
+  st.append(it(f1(u.rate), `מעברים לכל 1,000 מילים [${f1(u.rateLo)}–${f1(u.rateHi)}]`,"mrate"), it(f1(u.rateE), "צפוי באקראי"), it(f2(u.oe), `התקבצות [${f2(u.oeLo)}–${f2(u.oeHi)}]`,"moe"),
+    it(fmt(u.n),"מקטעים"), it(fmt(u.words),"מילים"), it((u.unmatched*100).toFixed(0)+"%","ללא מקבילה","dstats"), it((u.conf*100).toFixed(0)+"%","ביטחון ממוצע של המסווג"));
+  box.append(st);
+  const cb = h("div",{class:"cbar",style:"height:22px;margin-top:10px;gap:2px"}); STY.map((k,i)=>[k,i]).sort((a,b)=>u.share[b[1]]-u.share[a[1]]).forEach(([k,i]) => { if(u.share[i]<=0) return; const d=h("div",{style:`flex:${u.share[i]};background:${col(k)};border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:${k==="TYL"?"#0b0b0b":"#fff"};overflow:hidden`}); if(u.share[i]>.06) d.textContent=`${k} ${(u.share[i]*100).toFixed(0)}%`; d.title=`${k} ${(u.share[i]*100).toFixed(1)}%`; cb.append(d); });
+  box.append(cb);
+}
+function chunkTip(ev, c, i){
+  const D = CH[c], tip = $("#tip"), k = D.pred[i], pr = D.p[i]; const kids = [];
+  kids.push(h("div",{class:"big",text:`${STY[k]} · ${(pr[k]/10).toFixed(0)}%`}), h("div",{class:"note",text:LABEL[STY[k]]}));
+  STY.map((n,j)=>[n,j]).sort((a,b)=>pr[b[1]]-pr[a[1]]).forEach(([n,j]) => { if(pr[j]<5) return; const line=h("div",{class:"pr"}); const key=h("i"); key.style.background=col(n); line.append(key,h("span",{text:`${(pr[j]/10).toFixed(1)}%`}),h("span",{class:"note",text:n})); kids.push(line); });
+  const cl = D.cls[i]; kids.push(h("div",{class:"note",style:"margin-top:6px",text: cl>=0 ? `cls: ${STY[cl]} · מקבילה: ${D.doc[i]} (RWFS ${D.score[i]})` : `cls: ${NONE[String(cl)]}`+(D.doc[i]?` · ${D.doc[i]}`:"")}), h("div",{class:"note",text:`רמז ${D.remez[i]} · מקטע ${i+1} · ${D.len[i]} מילים`}));
+  if(D.text) kids.push(h("div",{class:"txt",text:D.text[i].slice(0,220)+(D.text[i].length>220?"…":"")}));
+  tip.replaceChildren(...kids); placeTip(ev);
+}
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => DATA && render(), 150); });
+boot();
+</script>
+<!-- portal-beta-ribbon --><script src="../../assets/beta-ribbon.js"></script>
+</body>
+</html>

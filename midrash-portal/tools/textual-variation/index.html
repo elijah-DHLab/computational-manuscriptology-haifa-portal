@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>דאשבורד שונות טקסטואלית</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1f2328;--mute:#6b7280;--line:#d8d8d0;--card:#fff;--sel:#1f2328;--accent:#2a5db0}
+@media (prefers-color-scheme:dark){:root{--bg:#16181b;--fg:#e6e6e6;--mute:#9aa0a6;--line:#383b40;--card:#1e2024;--sel:#fff;--accent:#7aa7ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif;padding:16px}
+h1{font-size:20px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:3px}
+select,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-width:150px}
+input{min-width:110px;direction:ltr;text-align:left}
+button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:5px 12px;cursor:pointer}
+#wrap{position:relative;direction:ltr}
+canvas{width:100%;display:block}
+#tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:13px;display:none;direction:rtl;z-index:5;box-shadow:0 2px 8px #0003}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:8px}
+.legend label{flex-direction:row;align-items:center;gap:0;color:var(--fg);cursor:pointer}
+.legend input{min-width:0;margin-inline-end:5px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-inline-end:5px;vertical-align:-1px}
+.mute{color:var(--mute);font-size:13px}
+#msg{margin-top:8px;font-size:14px}
+.warn{color:#b45309}.err{color:#b91c1c}
+</style>
+</head>
+<body>
+<h1>דאשבורד שונות טקסטואלית <span class="mute">— שלב 1: רצועת צ'אנקים ובחירת אזור</span></h1>
+
+<div class="card">
+  <div class="row">
+    <label>חיבור
+      <select id="work"></select>
+    </label>
+    <label>מסעיף (פרשה_סעיף)
+      <input id="from" placeholder="למשל 11_1">
+    </label>
+    <label>עד סעיף (ריק = עד סוף החיבור)
+      <input id="to" placeholder="למשל 11_10">
+    </label>
+    <button id="clear">נקה בחירה</button>
+  </div>
+  <div id="msg" class="mute"></div>
+  <div id="units" class="mute" style="margin-top:4px"></div>
+</div>
+
+<div class="card">
+  <div id="wrap"><canvas id="cv"></canvas></div>
+  <div class="mute" style="margin-top:6px">ציר הזמן משמאל לימין בסדר הכרונולוגי של הטקסט. צבע = קלאסטר. גובה הפס = <code>own_cluster_sim</code> (דמיון לצנטרואיד של הקלאסטר; ציר 0.70–1.00, ערכים נמוכים מכך נחתכים). בכל גרף קלאסטר מופיעים רק הצ'אנקים ששויכו אליו. קווים מקווקווים = גבול פרשה/פרק.</div>
+  <div class="legend" id="legend"></div>
+  <div class="mute" style="margin-top:6px"><label style="flex-direction:row;gap:6px;align-items:center;display:inline-flex"><input type="checkbox" id="showAll" checked style="min-width:0"> הצג גם רצועה משולבת של כל הקלאסטרים</label> · ברירת מחדל: קלאסטרים עם לפחות 2% מצ'אנקי החיבור</div>
+</div>
+<div id="tip"></div>
+
+<script src="data.js"></script>
+<script>
+const D = window.DATA;
+const COLORS = ["#4e79a7","#f28e2b","#59a14f","#e15759","#b07aa1","#edc948","#76b7b2"];
+const SIM_MIN = 0.70, SIM_MAX = 1.00;
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d"), tip = $("tip");
+let W = null, sel = null;   // sel = {a, b, partialStart, partialEnd}  (indices into chunk arrays)
+let strip = {x0:0, bw:1, n:0};
+
+// ---- UI setup
+const sel_work = $("work");
+const cats = [...new Set(D.works.map(w => w.cat))];
+cats.forEach(cat => {
+  const og = document.createElement("optgroup"); og.label = cat;
+  D.works.forEach((w, i) => { if (w.cat === cat) { const o = new Option(`${w.title} (${w.last - w.first + 1})`, i); og.appendChild(o); } });
+  sel_work.appendChild(og);
+});
+let visible = new Set();
+function buildLegend() {
+  const n = W.last - W.first + 1, cnt = new Array(COLORS.length).fill(0);
+  for (let k = W.first; k <= W.last; k++) cnt[D.c[k]]++;
+  W.cnt = cnt;
+  visible = new Set(cnt.map((c, i) => c / n >= 0.02 ? i : -1).filter(i => i >= 0));
+  $("legend").innerHTML = COLORS.map((c, i) => `<label><input type="checkbox" data-c="${i}" ${visible.has(i) ? "checked" : ""}><i style="background:${c}"></i>קלאסטר ${i} <span class="mute">&nbsp;(${cnt[i]} · ${(100 * cnt[i] / n).toFixed(1)}%)</span></label>`).join("");
+  $("legend").querySelectorAll("input").forEach(el => el.addEventListener("change", () => {
+    el.checked ? visible.add(+el.dataset.c) : visible.delete(+el.dataset.c); draw();
+  }));
+}
+
+const major = u => String(D.units[u]).split("_")[0];
+
+function setWork(i) {
+  W = D.works[i]; sel = null;
+  $("from").value = ""; $("to").value = "";
+  // ordered unit list for this work
+  W.order = []; W.pos = new Map();
+  for (let k = W.first; k <= W.last; k++) for (const u of [D.su[k], D.eu[k]]) if (!W.pos.has(u)) { W.pos.set(u, W.order.length); W.order.push(u); }
+  $("units").textContent = `יחידות בחיבור: ${D.units[W.order[0]]} … ${D.units[W.order[W.order.length - 1]]} (${W.order.length} יחידות)`;
+  $("msg").textContent = ""; $("msg").className = "mute";
+  buildLegend();
+  draw();
+}
+
+// ---- selection by unit numbers
+function applySelection() {
+  const f = $("from").value.trim(), t = $("to").value.trim(), msg = $("msg");
+  if (!f) { sel = null; msg.textContent = ""; msg.className = "mute"; draw(); return; }
+  const idx = s => W.order.find(u => D.units[u] === s);
+  const uf = idx(f), ut = t ? idx(t) : W.order[W.order.length - 1];
+  if (uf === undefined) { sel = null; msg.className = "err"; msg.textContent = `סעיף ההתחלה "${f}" לא קיים בחיבור.`; draw(); return; }
+  if (ut === undefined) { sel = null; msg.className = "err"; msg.textContent = `סעיף הסיום "${t}" לא קיים בחיבור.`; draw(); return; }
+  const p = W.pos.get(uf), q = W.pos.get(ut);
+  if (p > q) { sel = null; msg.className = "err"; msg.textContent = "סעיף ההתחלה מאוחר מסעיף הסיום."; draw(); return; }
+  let a = -1, b = -1;
+  for (let k = W.first; k <= W.last; k++) {
+    if (a < 0 && W.pos.get(D.eu[k]) >= p) a = k;
+    if (W.pos.get(D.su[k]) <= q) b = k;
+  }
+  sel = {a, b, partialStart: W.pos.get(D.su[a]) < p, partialEnd: W.pos.get(D.eu[b]) > q};
+  const n = b - a + 1, total = W.last - W.first + 1, pct = (100 * n / total);
+  let txt = `אזור נבחר: ${n} צ'אנקים (${pct.toFixed(1)}% מהחיבור), צ'אנקים ${D.cn[a]}–${D.cn[b]}.`;
+  const notes = [];
+  if (sel.partialStart) notes.push("הצ'אנק הראשון מתחיל לפני הסעיף שנבחר (חוצה גבול)");
+  if (sel.partialEnd) notes.push("הצ'אנק האחרון ממשיך אחרי הסעיף שנבחר (חוצה גבול)");
+  if (pct > 15) notes.push("האזור גדול מ-15% מהחיבור");
+  msg.className = pct > 15 || notes.length ? "warn" : "mute";
+  msg.textContent = txt + (notes.length ? " שים לב: " + notes.join("; ") + "." : "");
+  draw();
+}
+
+// ---- drawing
+const PH = 84, GAP = 6, COMB = 130, TOPPAD = 24;
+function draw() {
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = $("wrap").clientWidth;
+  const cl = [...visible].sort((a, b) => a - b), showAll = $("showAll").checked;
+  const panels = [];            // {cluster|null, y, h}
+  let y = TOPPAD;
+  if (showAll) { panels.push({cluster: null, y, h: COMB}); y += COMB + GAP; }
+  cl.forEach(c => { panels.push({cluster: c, y, h: PH}); y += PH + GAP; });
+  const cssH = Math.max(y, TOPPAD + 20);
+  cv.width = cssW * dpr; cv.height = cssH * dpr; cv.style.height = cssH + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+  const fg = getComputedStyle(document.body).color;
+  const x0 = 6, x1 = cssW - 6, n = W.last - W.first + 1, bw = (x1 - x0) / n;
+  strip = {x0, bw, n};
+  ctx.textBaseline = "top"; ctx.textAlign = "left";
+  // selection band across all panels
+  if (sel) {
+    ctx.fillStyle = "rgba(120,120,120,0.18)";
+    ctx.fillRect(x0 + (sel.a - W.first) * bw, 14, (sel.b - sel.a + 1) * bw, cssH - 14);
+  }
+  // unit boundaries
+  const bounds = [];
+  for (let k = W.first; k <= W.last; k++) if (k === W.first || major(D.su[k]) !== major(D.su[k - 1])) bounds.push(k);
+  ctx.font = "11px system-ui"; ctx.lineWidth = 1;
+  let lastLabelX = -99;
+  bounds.forEach(k => {
+    const x = x0 + (k - W.first) * bw;
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = fg; ctx.globalAlpha = 0.35;
+    ctx.beginPath(); ctx.moveTo(x, 14); ctx.lineTo(x, cssH); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 0.9; ctx.fillStyle = fg;
+    if (x - lastLabelX > 22) { ctx.fillText(major(D.su[k]), x + 2, 1); lastLabelX = x; }
+  });
+  ctx.globalAlpha = 1;
+  // panels
+  panels.forEach(p => {
+    const bot = p.y + p.h, h = p.h - 16, top = p.y + 16;
+    ctx.fillStyle = fg; ctx.globalAlpha = 0.9; ctx.font = "12px system-ui";
+    ctx.fillText(p.cluster === null ? "כל הקלאסטרים" : `קלאסטר ${p.cluster} · ${W.cnt[p.cluster]} צ'אנקים`, x0 + 4, p.y + 1);
+    ctx.globalAlpha = 0.5; ctx.fillRect(x0, bot, x1 - x0, 1); ctx.globalAlpha = 1;
+    for (let k = W.first; k <= W.last; k++) {
+      const c = D.c[k];
+      if (p.cluster !== null && c !== p.cluster) continue;
+      const sim = Math.max(SIM_MIN, Math.min(SIM_MAX, D.s[k]));
+      const bh = Math.max(1, (sim - SIM_MIN) / (SIM_MAX - SIM_MIN) * h);
+      ctx.fillStyle = COLORS[c];
+      ctx.fillRect(x0 + (k - W.first) * bw, bot - bh, Math.max(bw - (bw > 3 ? 0.6 : 0), 0.8), bh);
+    }
+  });
+  // selection edges
+  if (sel) {
+    ctx.strokeStyle = fg; ctx.lineWidth = 2;
+    const xa = x0 + (sel.a - W.first) * bw, xb = x0 + (sel.b - W.first + 1) * bw;
+    ctx.beginPath(); ctx.moveTo(xa, 14); ctx.lineTo(xa, cssH); ctx.moveTo(xb, 14); ctx.lineTo(xb, cssH); ctx.stroke();
+  }
+}
+
+// ---- hover
+cv.addEventListener("mousemove", e => {
+  const r = cv.getBoundingClientRect();
+  const k = W.first + Math.floor((e.clientX - r.left - strip.x0) / strip.bw);
+  if (k < W.first || k > W.last) { tip.style.display = "none"; return; }
+  tip.innerHTML = `<b>${W.title}</b> · צ'אנק ${D.cn[k]}<br>יחידה: ${D.units[D.su[k]]}${D.su[k] !== D.eu[k] ? " → " + D.units[D.eu[k]] : ""}<br>קלאסטר ${D.c[k]} · sim ${D.s[k].toFixed(3)}<br>הקלאסטר הקרוב הבא: ${D.nc[k]} · margin ${D.m[k].toFixed(4)}<br>מקטע שינוי: ${D.sg[k]} · density ${D.d[k].toFixed(2)}`;
+  tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + "px"; tip.style.top = (e.clientY + 14) + "px";
+});
+cv.addEventListener("mouseleave", () => tip.style.display = "none");
+
+sel_work.addEventListener("change", () => setWork(+sel_work.value));
+$("from").addEventListener("input", applySelection);
+$("to").addEventListener("input", applySelection);
+$("showAll").addEventListener("change", draw);
+$("clear").addEventListener("click", () => { $("from").value = ""; $("to").value = ""; applySelection(); });
+addEventListener("resize", draw);
+
+const dr = D.works.findIndex(w => w.title === "דברים רבה");
+sel_work.value = dr >= 0 ? dr : 0;
+setWork(+sel_work.value);
+</script>
+<!-- portal-beta-ribbon --><script src="../../assets/beta-ribbon.js"></script>
+</body>
+</html>
